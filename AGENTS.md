@@ -3,7 +3,9 @@
 **Audience:** maintainers and AI coding agents.
 Read `README.md` first for user-facing behavior, then this file for internal contracts and guardrails.
 
-This project is intentionally simple: pure HTML/CSS/JavaScript, no framework, no build step.
+This project is intentionally simple at runtime: pure HTML/CSS/JavaScript, no
+runtime framework, no build step. Dev-only tooling (Playwright, TypeScript, CI)
+is separate and never shipped to consumers.
 Preserve skeuomorphic quality and mechanical behavior when making changes.
 
 ---
@@ -69,12 +71,12 @@ Schema-driven transforms used by `RowGroup`:
 ### 6. Physical Spool Logic (`js/data-logic.js`, `js/FlapUnit.js`)
 - Word flaps traverse physical list index-by-index (`pointer → targetPointer`), not jump.
 - `animationend` drives step chaining.
-- Fallback timeout is configurable via `FLAP_ANIMATION_FALLBACK_MS`.
+- Fallback timeout is derived from `ui.flapAnimationMs` via `flapFallbackMs()`; `FLAP_ANIMATION_FALLBACK_MS` is only the minimum floor.
 - Word flap target lookup uses cached main→index mapping; update map whenever list mutates.
 
 ### 7. Runtime Config (`js/config.js`)
-Hardcoded constants only — no URL parsing, no runtime profiles:
-- `makeBlankData()`, `FLAP_ANIMATION_FALLBACK_MS`, `LAYOUT_WIDTH_MULTIPLIER`, `LAYOUT_WIDTH_PADDING`, `WORD_CAPACITY_CONFIG`
+Constants and small helpers — no URL parsing, no runtime profiles:
+- `makeBlankData()`, `FLAP_ANIMATION_FALLBACK_MS`, `DEFAULT_FLAP_ANIMATION_MS`, `flapFallbackMs()`, `LAYOUT_WIDTH_MULTIPLIER`, `LAYOUT_WIDTH_PADDING`, `WORD_CAPACITY_CONFIG`
 
 ### 8. Misc (`js/board-schema.js`, `js/board-pipeline.js` exports)
 Tiny helpers extracted for reuse: `getNumericCharset`, `parseTimeMinutes`.
@@ -114,7 +116,7 @@ Tiny helpers extracted for reuse: `getNumericCharset`, `parseTimeMinutes`.
 
 1. `http://localhost:8086/board.html?t=demo` — cards render, flaps animate on first load, columns line up with headers.
 2. Wait for an auto-refresh (or lower `ui.refreshMs` in `timetable/demo.json`) — rows update without rebuilding the DOM and without visible flicker.
-3. `board.html?t=__nonexistent__` — the error overlay appears with the configured `ui.errorMessage` text.
+3. `board.html?t=__nonexistent__` — the error overlay shows the built-in fallback text (the config has not loaded yet). After a successful load, a failed refresh should show the configured `ui.errorMessage`.
 4. `examples/host-integration.html` — Refresh / Destroy / Remount work; remount restores layout and leaves no stale styles.
 5. Check one long and one short destination — the dynamic column width adapts without clipping text.
 
@@ -132,12 +134,10 @@ Run locally before opening a PR; CI runs the same steps:
 ## Editing Rules for Future AI Agents
 
 1. For column or mode changes:
-    1. Update `js/data-normalize.js` (defaults).
-    2. Ensure `style.css` has compatible `col-*` layout rules.
+    1. Update the public types in `index.d.ts` and the checks in `js/data-normalize.js` (`normalizeBoardConfig` only fills top-level fields).
+    2. Ensure `style.css` has compatible layout rules for the new `kind`/`fullWidth` combination.
     3. Ensure `RowGroup` and header rendering still align.
-2. For timing/layout/capacity changes:
-    1. Update `js/config.js`.
-    2. Consume values from config, do not duplicate magic numbers.
+2. For capacity/layout constants, update `js/config.js` and consume them there — do not duplicate magic numbers. For timing, set the corresponding `ui` option in JSON (`flapAnimationMs`, `cascadeMs`, `refreshMs`) rather than editing runtime constants.
 3. For timetable format changes:
     1. Update `js/data-normalize.js`.
     2. Validate board-config tests still pass.

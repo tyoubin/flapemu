@@ -35,15 +35,18 @@ const instance = mountBoard(board, config);
 // instance.destroyBoard() — teardown
 ```
 
-The board renders into the given element. All visual configuration comes from the JSON — no URL params or JS-side chrome.
+The board renders into the given element. The library itself owns no chrome:
+no URL params, no top bar, no meta. Visual rules live in `style.css`; the demo
+shell owns its own page markup, while runtime options come from JSON `ui`.
 
 ### Configuration contract
 
 The public schema is version `3`. A config contains `columns` (an array whose
 columns use `kind: "chars"`, `"time"`, or `"word"`, plus a unique `key` and
 `sourceField`), optional `presets` and `rows`, and optional `ui` settings.
-`ui.rows` must be a positive integer; `ui.window.strategy` is either
-`nextByTime` or `static`. Hosts can call `validateBoardConfig(config)` before
+If present, `ui.rows` must be a positive integer (it defaults to 12);
+`ui.window.strategy` is either `nextByTime` or `static`. Hosts can call
+`validateBoardConfig(config)` before
 mounting. It returns `{ valid, errors }` and does not throw for malformed
 input. `normalizeBoardConfig` remains available for compatibility and fills
 missing top-level fields.
@@ -82,28 +85,39 @@ styles.
 
 ```text
 /
-├── index.html          # Portal page (demo selector)
-├── board.html          # The main simulator view (The Board)
-├── main.js             # Product shell consumer (fetch, URL, auto-refresh)
+├── index.html             # Portal page (demo selector)
+├── board.html             # Demo board page (shell-owned chrome)
+├── main.js                # Demo shell (fetch, URL, auto-refresh)
+├── serve.py               # Local no-cache dev server
+├── style.css              # Board styles
+├── index.d.ts             # Public TypeScript declarations
+├── package.json           # Package metadata and scripts
+├── package-lock.json      # Dev-tooling lockfile
+├── playwright.config.ts   # Browser test configuration
+├── AGENTS.md              # Developer and agent contracts
+├── Roadmap.md             # Open follow-up work
+├── README.md              # User-facing documentation
 ├── examples/
-│   └── host-integration.html # Standalone consumer-owned host page with lifecycle demos
-├── js/                 # ES Modules
-│   ├── board-pipeline.js # Generic data pipeline (domain-neutral)
-│   ├── board-schema.js   # Charset helpers
-│   ├── config.js       # Board constants
-│   ├── data-logic.js   # Physical list logic
-│   ├── data-normalize.js # Schema compatibility + normalization
-│   ├── index.js        # Public package entry point
-│   ├── flapemu.js      # Board runtime (mountBoard)
-│   ├── FlapUnit.js     # Flap animation classes
+│   └── host-integration.html # Standalone consumer page with lifecycle demos
+├── js/                    # Runtime modules (zero dependencies)
+│   ├── index.js           # Public entry point
+│   ├── flapemu.js         # mountBoard runtime
+│   ├── data-normalize.js  # Schema version, normalize + validate
+│   ├── board-pipeline.js  # Generic data helpers
+│   ├── board-schema.js    # Charset helpers
+│   ├── config.js          # Constants and flapFallbackMs
+│   ├── data-logic.js      # Physical spool logic
+│   ├── FlapUnit.js        # Flap DOM and animation
+│   ├── RowGroup.js        # Row management
 │   ├── record-transform.js # Column target/data transforms
-│   ├── RowGroup.js     # Row management class
-│   ├── utils.js        # Helper functions
-├── style.css           # Global styles
-├── tests/              # Node-based compatibility + lifecycle tests
-├── timetable/          # JSON Data directory
-├── Roadmap.md          # Open follow-up work
-└── README.md           # User facing documentation
+│   └── utils.js           # Helper functions
+├── tests/
+│   ├── *.test.mjs         # Node logic tests
+│   └── browser/           # Playwright smoke tests
+├── types/
+│   └── consumer.ts        # TypeScript consumer smoke test
+├── .github/workflows/ci.yml
+└── timetable/             # Demo JSON data
 ```
 
 ## Demo Boards
@@ -129,8 +143,9 @@ Using `file:///` to open the files will not work because CORS policy. Use the pr
 * **Mechanism**: Sends `Cache-Control: no-cache, no-store, must-revalidate` headers for all files.
 
 `timetable/demo.json` is the only source of truth for demo data; there is no CSV
-generator. Edit it directly, keep `schema_version: 3`, and validate it before
-committing.
+generator. Edit it directly, keep `schema_version: 3`, and check it with
+`validateBoardConfig` (available as a JS API from `js/index.js`, or via a small
+Node snippet) before committing.
 
 Verification (all dev-only; the published package still has zero runtime
 dependencies and no build step):
@@ -138,7 +153,7 @@ dependencies and no build step):
 * `npm test` — Node logic tests
 * `npm run test:coverage` — built-in coverage report
 * `npm run test:types` — TypeScript consumer smoke test against `index.d.ts`
-* `npm run test:browser` — Playwright smoke test (first run: `npx playwright install chromium`)
+* `npm run test:browser` — Playwright smoke test (needs Python 3 for `serve.py`; first run: `npx playwright install chromium`)
 
 Open follow-up work is tracked in [Roadmap.md](Roadmap.md).
 
