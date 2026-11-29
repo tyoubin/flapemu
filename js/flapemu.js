@@ -56,6 +56,16 @@ export function mountBoard(el, config) {
 	}
 	const { presets, rows, columns: rawColumns, ui } = normalizeBoardConfig(config);
 
+	rawColumns.forEach((column) => {
+		if (!column || column.kind !== 'chars') return;
+		if (!Number.isInteger(column.unitCount) || column.unitCount < 1) {
+			throw new Error(`Column "${column.key}" needs a positive integer unitCount`);
+		}
+		if (typeof column.charset !== 'string' || !column.charset) {
+			throw new Error(`Column "${column.key}" needs a non-empty charset`);
+		}
+	});
+
 	const displayMode = ui.mode || 'concourse';
 	const hiddenColumns = new Set(ui.hiddenColumns || []);
 	const rowCount = ui.rows || 12;

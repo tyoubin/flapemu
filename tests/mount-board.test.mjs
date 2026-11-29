@@ -105,6 +105,14 @@ function test_errorGuards() {
 	assert.throws(() => mountBoard(undefined, validConfig), /valid DOM container/);
 	assert.throws(() => mountBoard(container, null), /board configuration object/);
 	assert.throws(() => mountBoard(container, 'bad'), /board configuration object/);
+	assert.throws(
+		() => mountBoard(container, { columns: [{ key: 'x', kind: 'chars', sourceField: 'x' }] }),
+		/positive integer unitCount/
+	);
+	assert.throws(
+		() => mountBoard(container, { columns: [{ key: 'x', kind: 'chars', sourceField: 'x', unitCount: 3 }] }),
+		/non-empty charset/
+	);
 
 	console.log('mountBoard error guards passed');
 }

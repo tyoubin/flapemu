@@ -6,26 +6,39 @@ export interface PresetItem {
   [key: string]: unknown;
 }
 
-export interface ColumnConfig {
+interface BaseColumnConfig {
   key: string;
-  kind: 'chars' | 'time' | 'word';
   sourceField: string;
   header?: { main?: string; alt?: string };
   cssClass?: string;
   inlineStyle?: string;
+  unitCapacity?: number;
+}
+
+export interface CharsColumnConfig extends BaseColumnConfig {
+  kind: 'chars';
+  unitCount: number;
+  charset: string;
+  padEnd?: number;
+}
+
+export interface TimeColumnConfig extends BaseColumnConfig {
+  kind: 'time';
+  timeSeparator?: string;
+}
+
+export interface WordColumnConfig extends BaseColumnConfig {
+  kind: 'word';
+  presetKey?: string;
   widthVar?: string;
   flexGrow?: number;
   minChars?: number;
-  presetKey?: string;
-  unitCount?: number;
-  padEnd?: number;
-  charset?: string;
-  unitCapacity?: number;
   colorFields?: { background?: string; text?: string };
   textAlign?: string;
   fullWidth?: boolean;
-  timeSeparator?: string;
 }
+
+export type ColumnConfig = CharsColumnConfig | TimeColumnConfig | WordColumnConfig;
 
 export interface BoardConfigWindow {
   strategy?: 'nextByTime' | 'static';

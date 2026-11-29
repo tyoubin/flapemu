@@ -34,6 +34,18 @@ assert.deepEqual(columnErrors, [
 ]);
 console.log('validateBoardConfig reports column errors without duplicates');
 
+const charsErrors = validateBoardConfig({
+	columns: [{ key: 'no', kind: 'chars', sourceField: 'train_no' }]
+}).errors;
+assert.deepEqual(charsErrors, [
+	'columns[0].unitCount must be a positive integer',
+	'columns[0].charset must be a non-empty string'
+]);
+assert.deepEqual(validateBoardConfig({
+	columns: [{ key: 'no', kind: 'chars', sourceField: 'train_no', unitCount: 5, charset: ' 0123456789' }]
+}), { valid: true, errors: [] });
+console.log('validateBoardConfig requires charset and unitCount for chars columns');
+
 const errors = validateBoardConfig({
 	columns: [{ key: 'x', kind: 'word', sourceField: 'dest', presetKey: 'missing' }],
 	presets: { badPreset: 'not-array', invalidList: [null] },

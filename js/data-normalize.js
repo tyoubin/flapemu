@@ -75,7 +75,10 @@ export function validateBoardConfig(raw) {
 			else keys.add(column.key);
 			if (!COLUMN_KINDS.has(column.kind)) errors.push(`${path}.kind must be chars, time, or word`);
 			if (typeof column.sourceField !== 'string' || !column.sourceField) errors.push(`${path}.sourceField must be a non-empty string`);
-			if (column.kind === 'chars' && column.unitCount !== undefined && (!Number.isInteger(column.unitCount) || column.unitCount < 1)) errors.push(`${path}.unitCount must be a positive integer`);
+			if (column.kind === 'chars') {
+				if (!Number.isInteger(column.unitCount) || column.unitCount < 1) errors.push(`${path}.unitCount must be a positive integer`);
+				if (typeof column.charset !== 'string' || !column.charset) errors.push(`${path}.charset must be a non-empty string`);
+			}
 			if (column.presetKey !== undefined) {
 				if (typeof column.presetKey !== 'string' || !column.presetKey) {
 					errors.push(`${path}.presetKey must be a non-empty string`);

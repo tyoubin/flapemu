@@ -52,7 +52,7 @@ missing top-level fields.
 
 `validateBoardConfig` checks:
 
-- **Columns:** each must be an object with a non-empty `key` (unique), a valid `kind` (`chars`, `time`, `word`), and a non-empty `sourceField`. For `chars` columns, `unitCount` must be a positive integer.
+- **Columns:** each must be an object with a non-empty `key` (unique), a valid `kind` (`chars`, `time`, `word`), and a non-empty `sourceField`. For `chars` columns, `unitCount` must be a positive integer and `charset` a non-empty string.
 - **Presets:** each preset key must be an array of objects. Invalid item shapes are reported.
 - **Cross-field references:** `column.presetKey` must reference an existing key in `presets`. `ui.hiddenColumns` must reference existing column keys.
 - **UI:** `rows` must be a positive integer, `hiddenColumns` an array of strings, `window.strategy` must be `nextByTime` or `static`.
