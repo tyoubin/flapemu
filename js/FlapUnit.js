@@ -1,5 +1,7 @@
-import { BLANK_DATA, FLAP_ANIMATION_FALLBACK_MS } from './config.js';
+import { FLAP_ANIMATION_FALLBACK_MS } from './config.js';
 import { createPhysicalList, mergeIntoPhysicalList } from './data-logic.js';
+
+const BLANK_MAIN = " ";
 
 export class FlapUnit {
 	constructor(parentElement, cssClass, type) {
@@ -24,10 +26,15 @@ export class FlapUnit {
 		parentElement.appendChild(this.element);
 	}
 
+	blankCardColor() {
+		return (this.blankData && this.blankData.color) || "#202020";
+	}
+
 	renderTo(container, data) {
 		container.innerHTML = '';
 
-		if (data.color && data.color !== "#202020") {
+		const blankColor = this.blankCardColor();
+		if (data.color && data.color !== blankColor) {
 			container.style.backgroundColor = data.color;
 		} else {
 			container.style.backgroundColor = "";
@@ -48,21 +55,21 @@ export class FlapUnit {
 		if (this.type === 'char') {
 			container.textContent = data;
 		} else {
-			const localDiv = document.createElement('div');
-			localDiv.className = 'local-text';
-			localDiv.textContent = data.local;
+			const mainDiv = document.createElement('div');
+			mainDiv.className = 'main-text';
+			mainDiv.textContent = data.main;
 
-			const enDiv = document.createElement('div');
-			enDiv.className = 'en-text';
-			enDiv.textContent = data.en;
+			const altDiv = document.createElement('div');
+			altDiv.className = 'alt-text';
+			altDiv.textContent = data.alt;
 
 			if (data.textColor) {
-				enDiv.style.color = data.textColor;
-				if (data.textColor === "#000000") enDiv.style.opacity = "0.7";
+				altDiv.style.color = data.textColor;
+				if (data.textColor === "#000000") altDiv.style.opacity = "0.7";
 			}
 
-			container.appendChild(localDiv);
-			container.appendChild(enDiv);
+			container.appendChild(mainDiv);
+			container.appendChild(altDiv);
 		}
 	}
 
@@ -71,9 +78,9 @@ export class FlapUnit {
 
 		this.wordIndexMap = new Map();
 		this.physicalList.forEach((item, idx) => {
-			const local = (item && item.local) ? item.local : BLANK_DATA.local;
-			if (!this.wordIndexMap.has(local)) {
-				this.wordIndexMap.set(local, idx);
+			const main = (item && item.main) ? item.main : BLANK_MAIN;
+			if (!this.wordIndexMap.has(main)) {
+				this.wordIndexMap.set(main, idx);
 			}
 		});
 	}
@@ -86,18 +93,18 @@ export class FlapUnit {
 			nextIndex = this.physicalList.indexOf(val);
 			if (nextIndex === -1) nextIndex = 0;
 		} else {
-			const targetLocal = (val && val.local) ? val.local : BLANK_DATA.local;
+			const targetMain = (val && val.main) ? val.main : BLANK_MAIN;
 
-			if (targetLocal === BLANK_DATA.local || targetLocal === "") {
+			if (targetMain === BLANK_MAIN || targetMain === "") {
 				nextIndex = 0;
 			} else {
-				if (this.wordIndexMap && this.wordIndexMap.has(targetLocal)) {
-					nextIndex = this.wordIndexMap.get(targetLocal);
+				if (this.wordIndexMap && this.wordIndexMap.has(targetMain)) {
+					nextIndex = this.wordIndexMap.get(targetMain);
 				} else {
-					nextIndex = this.physicalList.findIndex(item => item.local === targetLocal);
+					nextIndex = this.physicalList.findIndex(item => item.main === targetMain);
 				}
 				if (nextIndex === -1) {
-					console.warn(`[FlapUnit] Target '${targetLocal}' not found in physical list. Defaulting to blank.`);
+					console.warn(`[FlapUnit] Target '${targetMain}' not found in physical list. Defaulting to blank.`);
 					nextIndex = 0;
 				}
 			}
@@ -176,16 +183,29 @@ export class CharFlap extends FlapUnit {
 }
 
 export class WordFlap extends FlapUnit {
-	constructor(parent, presetList, actualList, capacity) {
+	constructor(parent, presetList, actualList, capacity, blankData, textAlign) {
 		super(parent, 'flap-word', 'word');
-		this.physicalList = createPhysicalList(presetList, actualList, capacity);
+		this.blankData = blankData;
+		this.textAlign = textAlign || 'center';
+		this.physicalList = createPhysicalList(presetList, actualList, capacity, blankData);
 		this.rebuildWordIndexMap();
 		this.renderTo(this.topContent, this.physicalList[0]);
 		this.renderTo(this.bottomContent, this.physicalList[0]);
 	}
 
 	updateList(presetList, actualList, capacity) {
-		mergeIntoPhysicalList(this.physicalList, presetList, actualList, capacity);
+		mergeIntoPhysicalList(this.physicalList, presetList, actualList, capacity, this.blankData);
 		this.rebuildWordIndexMap();
+	}
+
+	renderTo(container, data) {
+		super.renderTo(container, data);
+		if (this.type === 'word' && this.textAlign === 'left') {
+			const items = container.querySelectorAll('.main-text, .alt-text');
+			items.forEach(el => {
+				el.style.justifyContent = 'flex-start';
+				el.style.paddingLeft = '15px';
+			});
+		}
 	}
 }

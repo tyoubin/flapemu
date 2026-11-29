@@ -6,7 +6,7 @@ export function buildActualWordMap(columns, scheduleData) {
 		if (column.kind !== 'word') return;
 		output[column.sourceField] = scheduleData
 			.map((item) => getColumnTarget(column, item))
-			.filter((item) => item && item.local);
+			.filter((item) => item && item.main);
 	});
 
 	return output;
@@ -14,26 +14,32 @@ export function buildActualWordMap(columns, scheduleData) {
 
 export function getColumnTarget(column, record) {
 	const safeRecord = record || {};
+	const sourceField = column.sourceField || column.key;
 
 	if (column.kind === 'chars') {
-		const raw = (safeRecord[column.sourceField] || '').toString();
+		const raw = (safeRecord[sourceField] || '').toString();
 		return raw.padEnd(column.padEnd || raw.length, ' ');
 	}
 
 	if (column.kind === 'time') {
-		return (safeRecord[column.sourceField] || '').toString();
+		let raw = (safeRecord[sourceField] || '').toString();
+		if (column.timeSeparator) {
+			raw = raw.replace(':', column.timeSeparator);
+		}
+		return raw;
 	}
 
 	if (column.kind === 'word') {
-		if (column.keepTypeColors && safeRecord.type) {
-			return {
-				local: safeRecord.type.local,
-				en: safeRecord.type.en,
-				color: safeRecord.type_color_hex,
-				textColor: safeRecord.type_text_color
-			};
+		const target = safeRecord[sourceField] || null;
+		if (target && column.colorFields) {
+			const out = { ...target };
+			const bg = safeRecord[column.colorFields.background];
+			const tc = safeRecord[column.colorFields.text];
+			if (bg != null) out.color = bg;
+			if (tc != null) out.textColor = tc;
+			return out;
 		}
-		return safeRecord[column.sourceField] || null;
+		return target;
 	}
 
 	return null;

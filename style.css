@@ -60,7 +60,7 @@ body {
 /* =========================================
    3. COMPONENTS
    ========================================= */
-/* --- Top bar --- */
+/* --- Top bar (Product shell chrome — demo pages) --- */
 .top-bar {
     width: 100%;
     display: flex;
@@ -121,13 +121,14 @@ body {
 
 /* --- Flip board container --- */
 .schedule-board {
-    background: #0a0a0a;
+    background: var(--board-bg, #0a0a0a);
     padding: 20px 15px;
-    border-radius: 6px;
+    border-radius: var(--board-radius, 6px);
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
-    border: 6px solid #1c1c1c;
+    border: 6px solid var(--board-border-color, #1c1c1c);
     width: 100%;
     box-sizing: border-box;
+    font-family: var(--board-font-family, inherit);
 }
 
 /* --- Header row --- */
@@ -138,7 +139,7 @@ body {
     margin-bottom: 15px;
     padding: 10px 12px;
     box-sizing: border-box;
-    /* Alignment with cards: Matches train-group-padding (12px) */
+    /* Alignment with cards: Matches row-group-padding (12px) */
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -167,6 +168,7 @@ body {
     font-weight: 800;
     color: #fff;
     letter-spacing: 0.5px;
+    font-family: var(--board-header-font-family, inherit);
 }
 
 .header-item span:last-child {
@@ -176,23 +178,18 @@ body {
     margin-top: -2px;
 }
 
-.header-row .col-plat,
-.header-row .col-type,
-.header-row .col-no,
-.header-row .col-time,
-.header-row .col-dest,
-.header-row .col-remarks,
-.header-row .col-stop {
+.header-row .header-item {
     align-items: flex-start;
 }
 
+.row-group,
 .train-group {
     background: linear-gradient(to bottom, #1a1a1a 0%, #0a0a0a 100%);
     border: 1px solid #333;
     border-top-color: rgba(255, 255, 255, 0.1);
     box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
 
-    margin-bottom: 12px;
+    margin-bottom: var(--row-gap, 12px);
     padding: 12px;
     border-radius: 4px;
 
@@ -220,66 +217,7 @@ body {
     margin: 0;
 }
 
-/* 
-   Fixed width columns (Track number, Train Number, Time) 
-*/
-.col-plat {
-    flex: 0 0 auto;
-    justify-content: center;
-    width: calc((var(--char-width) + 2px) * 3 - 2px);
-}
-
-/* minimal 5 digit width */
-.col-no {
-    flex: 0 0 auto;
-    width: calc((var(--char-width) + 2px) * 5 - 2px);
-}
-
-.col-time {
-    flex: 0 0 auto;
-    width: calc((var(--char-width) + 2px) * 5 - 2px);
-}
-
-/* 
-   Variable width columns (Type, Dest, Remarks) 
-*/
-.col-type {
-    flex: 1 1 var(--col-type-width, 130px);
-}
-
-.col-dest {
-    flex: 2 1 var(--col-dest-width, 200px);
-}
-
-.col-remarks {
-    flex: 2 1 var(--col-rem-width, 260px);
-}
-
-/* Train Stops column uses Flexbox to wrap */
-.col-stop {
-    flex: 1 1 100%;
-    width: 100%;
-}
-
-/* --- Display Mode Specific Styles --- */
-/* Concourse Mode: Hide 'col-stop' columns */
-body.mode-concourse .header-row .col-stop.header-item,
-body.mode-concourse .train-group .col-stop {
-    display: none;
-}
-
-/* Gate Mode: Hide 'top-bar' and 'col-stop' columns */
-body.mode-gate .top-bar,
-body.mode-gate .header-row .col-stop.header-item,
-body.mode-gate .train-group .col-stop {
-    display: none;
-}
-
-/* Platform Mode: Hide 'col-plat' columns */
-body.mode-platform .header-row .col-plat.header-item,
-body.mode-platform .train-group .col-plat {
-    display: none;
-}
+/* Display-mode chrome (e.g. top bar visibility) is owned by the host page. */
 
 /* =========================================
    5. FLAP UNIT VISUALS (Standard)
@@ -396,7 +334,7 @@ body.mode-platform .train-group .col-plat {
         sans-serif;
 }
 
-.local-text {
+.main-text {
     height: 72%;
     width: 100%;
     display: flex;
@@ -410,7 +348,7 @@ body.mode-platform .train-group .col-plat {
     overflow: hidden;
 }
 
-.en-text {
+.alt-text {
     height: 28%;
     width: 100%;
     display: flex;
@@ -423,16 +361,6 @@ body.mode-platform .train-group .col-plat {
     line-height: 1;
     white-space: nowrap;
     overflow: hidden;
-}
-
-.col-stop .local-text,
-.col-stop .en-text,
-.col-remarks .local-text,
-.col-remarks .en-text,
-.col-dest .local-text,
-.col-dest .en-text {
-    justify-content: flex-start;
-    padding-left: 15px;
 }
 
 /* Structural style */
@@ -759,7 +687,6 @@ footer a:hover {
 /* Error State */
 .status-error {
     color: #FFBF00;
-    /* Amber */
     font-weight: 800;
     text-shadow: 0 0 15px rgba(255, 191, 0, 0.5);
     display: flex;

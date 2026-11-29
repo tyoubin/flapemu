@@ -9,12 +9,6 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <link rel="stylesheet" href="style.css">
-    <link rel="manifest" href="manifest.json">
-    <link rel="apple-touch-icon" href="icon.png">
-    <meta name="theme-color" content="#000000">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <script src="js/pwa.js"></script>
 </head>
 <body>
 
@@ -22,27 +16,18 @@
     <div class="system-status" id="system-status"></div>
 
     <div class="main-container">
-        <div class="top-bar">
-            <div class="header-logo-section" id="header-logo"></div>
-            <div class="header-info-section">
-                <div class="header-line-name">
-                    <span class="header-text-local" id="header-line-local"></span>
-                    <span class="header-text-en" id="header-line-en"></span>
-                </div>
-                <div class="header-direction">
-                    <span class="header-text-local" id="header-dest-local"></span>
-                    <span class="header-text-en" id="header-dest-en"></span>
-                </div>
+        <!-- Product shell chrome (consumer-owned) -->
+        <div class="top-bar" style="display:flex; align-items:center; justify-content:center; gap:16px; margin-bottom:20px; height:70px;">
+            <div style="width:50px; height:50px; flex-shrink:0;">
+                <img src="timetable/logo.svg" alt="Logo" style="width:100%; height:100%; object-fit:contain;">
+            </div>
+            <div style="text-align:center;">
+                <div style="font-size:28px; font-weight:900; color:#fff; line-height:1.1;">FlapEmu</div>
+                <div style="font-size:14px; font-weight:600; color:rgba(255,255,255,0.6);">Demo Board</div>
             </div>
         </div>
 
-        <div class="schedule-board" id="board">
-            <!-- Header -->
-            <div class="header-row" id="header-row"></div>
-            <div id="board-rows">
-                <!-- train-group will be inserted here by JS -->
-            </div>
-        </div>
+        <div class="schedule-board" id="board"></div>
         <div class="board-footer">
 
             <div class="copyright">

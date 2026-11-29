@@ -11,105 +11,89 @@ Preserve skeuomorphic quality and mechanical behavior when making changes.
 ## Core Principles
 
 1. Keep the mechanical illusion intact (spool traversal, card thickness pulse, bezel shadow, lighting).
-2. Keep architecture data-driven and centralized (schema/config/pipeline/normalize modules).
+2. Keep architecture data-driven and centralized (normalize/pipeline/library modules).
 3. Do not introduce frameworks or toolchains unless explicitly requested.
 4. Prefer small, local changes; preserve existing visual behavior unless requested.
 
 ---
 
-## Architecture Map (Single Sources of Truth)
+## Architecture Map (Layered)
 
-### 1. Board Schema (`js/board-schema.js`)
-Defines:
-* Display mode profiles (`concourse`, `gate`, `platform`):
-  * `defaultRows`
-  * `showTopBar`
-  * `hiddenColumns`
-* `COLUMN_SCHEMA` for all board columns:
-  * labels
-  * source fields
-  * column type (`chars`, `time`, `word`)
-  * dynamic width metadata (`widthVar`, `minChars`) for word columns
+### Module Dependency Order
+```
+config.js → data-normalize.js → board-pipeline.js
+config.js → data-logic.js → FlapUnit.js → RowGroup.js → flapemu.js (public entry)
+config.js → utils.js → record-transform.js → RowGroup.js
+```
 
-If a column or mode behavior changes, update this file first.
+### 1. Public Entry (`js/flapemu.js`)
+Single export: `mountBoard(el, config)`. The board library entry point.
+- Accepts a v3 config object `{ columns, presets, rows, ui }` and normalizes missing top-level fields
+- Creates DOM (header row, rows container) inside `el`
+- Calculates dynamic column widths
+- Instantiates `RowGroup` instances
+- Runs cascade animation on initial display
+- Returns `{ updateBoard(presets, rows), destroyBoard() }`
 
-### 2. Runtime Config (`js/config.js`)
-Defines:
-* URL parsing/sanitization (`t`, `mode`, `rows`, `track`, `profile`)
-* Runtime profile presets (`default`, `kiosk`, `mobile`, `debug`)
-* Clamped runtime tuning parameters:
-  * `refresh`, `cascade`, `fallback`
-  * `layoutMul`, `layoutPad`
-  * `capPad`, `capMin`, `capMax`
+The library owns zero chrome — no top bar, no meta, no URL parsing.
 
-Do not hardcode timing/capacity/layout constants in feature code.
+### 2. Product Shells (`main.js`)
+Thin consumers of the library:
+- Fetch JSON from a URL or hardcoded path
+- Normalize via pipeline (`prepareBoardData`)
+- Call `mountBoard()` on first load, `instance.updateBoard()` on refresh
+- Handle auto-refresh, visibility, error overlays; own all page chrome
 
-### 3. Board Data Pipeline (`js/board-pipeline.js`)
-Defines pure data flow helpers for board runtime:
-* normalize + filter + sort preparation (`prepareBoardData`)
-* display window selection (`selectDisplayTrains`)
-* schedule extraction helpers for layout sizing
+Only `?t=` is parsed by the demo shell for JSON selection. All other display parameters come from JSON `ui`.
 
-When changing board selection behavior, update pipeline functions first.
+### 3. Domain Pipeline (`js/board-pipeline.js`)
+Generic (domain-neutral) data flow helpers:
+- `prepareBoardData(raw)` — normalize + return `{ presets, rows, columns, ui }`
+- `selectDisplayRows(data, n, windowOpts, now)` — time-window selection; `windowOpts = { strategy: 'nextByTime'|'static', timeField }`
+- `sortByField(data, field)` — field sort
+- `extractFieldWords(data, field)` — word extraction
 
-### 4. Record Transforms (`js/record-transform.js`)
-Defines schema-driven record transforms used by `TrainGroup`:
-* word actuals extraction (`buildActualWordMap`)
-* per-column target payload mapping (`getColumnTarget`)
+No train/airport-specific field names hardcoded here.
 
-Keep `TrainGroup` focused on rendering/updating controls, not field mapping logic.
+### 4. Data Normalization (`js/data-normalize.js`)
+Canonical schema:
+- `BOARD_CONFIG_VERSION = 3`
+- `normalizeBoardConfig(raw)` — v3-only passthrough; returns `{ schema_version, columns, presets, rows, ui }`
+- `validateBoardConfig(raw)` — data-only validation; returns `{ valid, errors }` and never throws
 
-### 5. Data Normalization (`js/data-normalize.js`)
-Defines canonical schema and compatibility behavior:
-* `CURRENT_SCHEMA_VERSION = 2`
-* `createEmptyTimetable()`
-* `normalizeTimetable(raw)`
-
-Board (`main.js`) and editor (`editor.js`) both rely on normalization.
-If new schema fields are added, update this module first.
+### 5. Record Transforms (`js/record-transform.js`)
+Schema-driven transforms used by `RowGroup`:
+- `buildActualWordMap(columns, rows)` — word actuals extraction
+- `getColumnTarget(column, record)` — per-column target payload mapping
 
 ### 6. Physical Spool Logic (`js/data-logic.js`, `js/FlapUnit.js`)
-* Word flaps must traverse physical list index-by-index (`pointer -> targetPointer`), not jump.
-* `animationend` drives step chaining.
-* Fallback timeout is configurable via `FLAP_ANIMATION_FALLBACK_MS`.
-* Word flap target lookup uses cached local->index mapping; update map whenever list mutates.
+- Word flaps traverse physical list index-by-index (`pointer → targetPointer`), not jump.
+- `animationend` drives step chaining.
+- Fallback timeout is configurable via `FLAP_ANIMATION_FALLBACK_MS`.
+- Word flap target lookup uses cached main→index mapping; update map whenever list mutates.
+
+### 7. Runtime Config (`js/config.js`)
+Hardcoded constants only — no URL parsing, no runtime profiles:
+- `makeBlankData()`, `FLAP_ANIMATION_FALLBACK_MS`, `LAYOUT_WIDTH_MULTIPLIER`, `LAYOUT_WIDTH_PADDING`, `WORD_CAPACITY_CONFIG`
+
+### 8. Misc (`js/board-schema.js`, `js/board-pipeline.js` exports)
+Tiny helpers extracted for reuse: `getNumericCharset`, `parseTimeMinutes`.
 
 ---
 
 ## Runtime Flow
 
-1. `main.js` reads config from `js/config.js`.
-2. Header row is generated from visible columns in schema (`renderHeaderRow()`).
-3. Timetable JSON is fetched (or preview data loaded), then prepared via pipeline.
-4. `TrainGroup` instances are created from visible schema columns.
-5. Updates run sequentially with configurable cascade delay (`CASCADE_DELAY_MS`).
-6. Auto-refresh runs with overlap protection and pauses when tab is hidden.
-
----
-
-## Data Compatibility Contract
-
-Canonical export format is object-based with `schema_version`.
-Normalization also accepts:
-* root array schedule format (legacy)
-* alias fields in schedule entries:
-  * `track` -> `track_no`
-  * `no` -> `train_no`
-  * `time` -> `depart_time`
-  * `dest` / `to` -> `destination`
-  * `remark` / `note` -> `remarks`
-  * `stop` / `stops` -> `stops_at`
-  * `train_type` / `kind` -> `type`
-  * `type_color` -> `type_color_hex`
-  * `type_text_color_hex` -> `type_text_color`
-
-When adding new aliases or schema versions, keep normalization backward-compatible.
+1. Product shell (`main.js`) reads `?t=` to select JSON source, fetches it.
+2. `normalizeBoardConfig` normalizes JSON → `{ presets, rows, columns, ui }`.
+3. First call: `mountBoard(el, config)` → creates DOM, RowGroups, cascades display.
+4. Subsequent calls (auto-refresh): `instance.updateBoard(presets, rows)` → updates physical lists, re-selects display window, cascades.
+5. Auto-refresh runs with overlap protection and pauses when tab is hidden.
 
 ---
 
 ## CSS / Visual Constraints
 
-1. Keep `.local-text` / `.en-text` split at 72% / 28% (optical centering for CJK).
+1. Keep `.main-text` / `.alt-text` split at 72% / 28% (optical centering for CJK).
 2. Preserve:
    * `.flap-unit::before` inset bezel shadow
    * thickness pulse (`.flap-unit.flipping::after`)
@@ -119,55 +103,27 @@ When adding new aliases or schema versions, keep normalization backward-compatib
 
 ---
 
-## PWA / Cache Constraints
+## Cache Constraints
 
-* `js/pwa.js`: dynamic manifest uses current URL for installable deep-link behavior.
-* `sw.js`: timetable JSON must remain network-only (to preserve stale-data error realism).
-* `sw.js` uses scope-aware precache URLs and cache cleanup on `activate`.
-* If app shell files change, bump service worker cache name and include new shell assets.
-
----
+* JSON (`timetable/*.json`) must remain network-only — never cache it.
+* The library ships no service worker; consumers own any service worker and its cache invalidation.
 
 ## Editing Rules for Future AI Agents
 
 1. For column or mode changes:
-   1. Update `js/board-schema.js`.
-   2. Ensure `style.css` has compatible `col-*` layout rules.
-   3. Ensure `TrainGroup` and header rendering still align.
+    1. Update `js/data-normalize.js` (defaults).
+    2. Ensure `style.css` has compatible `col-*` layout rules.
+    3. Ensure `RowGroup` and header rendering still align.
 2. For timing/layout/capacity changes:
-   1. Update `js/config.js`.
-   2. Respect runtime profile defaults before URL overrides.
-   3. Consume values from config, do not duplicate magic numbers.
+    1. Update `js/config.js`.
+    2. Consume values from config, do not duplicate magic numbers.
 3. For timetable format changes:
-   1. Update `js/data-normalize.js`.
-   2. Validate editor import/export still works.
-4. For schedule selection/filtering behavior, update `js/board-pipeline.js` first.
+    1. Update `js/data-normalize.js`.
+    2. Validate board-config tests still pass.
+4. For schedule selection/filtering behavior, update `js/board-pipeline.js`.
 5. Do not rebuild board rows each update cycle; only update flap targets and physical lists.
-
----
-
-## Current Performance Notes
-
-* `rows` is clamped to `1..30`.
-* Mode defaults:
-  * `concourse`: 12
-  * `gate`: 4
-  * `platform`: 3
-* Very high `rows`, very large spool capacities, or very small refresh intervals can degrade mobile performance.
-* `profile=mobile` is the safer baseline for lower-end devices.
-
----
-
-## Quick Regression Checklist
-
-1. `board.html?t=shinagawa&mode=concourse`
-2. `board.html?t=kumamoto&mode=gate`
-3. `board.html?t=sendai&mode=platform`
-4. `board.html?t=shinagawa&refresh=10000&cascade=200`
-5. `board.html?t=shinagawa&profile=mobile`
-6. `board.html?t=foobar` (error overlay behavior)
-7. `editor.html`: import legacy JSON, preview, export (check `schema_version`)
-8. `node tests/data-normalize.test.mjs`
+6. The library (`js/flapemu.js`) must stay product-shell agnostic — no chrome, no URL parsing, no meta rendering.
+7. Consumers own domain logic (sort, filter) before JSON creation. All generic helpers are in `board-pipeline.js`.
 
 ---
 

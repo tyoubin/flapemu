@@ -1,208 +1,82 @@
-import {
-	CASCADE_DELAY_MS,
-	DATA_SOURCE,
-	DISPLAY_MODE,
-	FILTER_TRACKS,
-	INVALID_TIMETABLE_QUERY,
-	LAYOUT_WIDTH_MULTIPLIER,
-	LAYOUT_WIDTH_PADDING,
-	PREVIEW_MODE,
-	REFRESH_INTERVAL_MS,
-	ROW_COUNT
-} from './js/config.js';
-import { getDisplayModeProfile, getDynamicWidthColumns, getVisibleColumns } from './js/board-schema.js';
-import { extractScheduleWords, prepareBoardData, selectDisplayTrains } from './js/board-pipeline.js';
-import { sleep, calculateVisualLength, setFavicon } from './js/utils.js';
-import { TrainGroup } from './js/TrainGroup.js';
+import { mountBoard, normalizeBoardConfig } from './js/index.js';
 
-let groups = [];
-let isInitialized = false;
+const DEFAULT_REFRESH_MS = 30000;
+const MIN_REFRESH_MS = 5000;
+const MAX_REFRESH_MS = 300000;
+
+let boardInstance = null;
 let isFetchRunning = false;
 let refreshTimerId = null;
-const visibleColumns = getVisibleColumns(DISPLAY_MODE);
+let storedStatus = null;
+let refreshIntervalMs = DEFAULT_REFRESH_MS;
 
-function renderHeaderRow(columns) {
-	const headerRow = document.getElementById('header-row');
-	if (!headerRow) return;
-
-	headerRow.innerHTML = '';
-	columns.forEach((column) => {
-		const item = document.createElement('div');
-		item.className = `${column.cssClass} header-item`;
-
-		const local = document.createElement('span');
-		local.textContent = column.header.local;
-		const en = document.createElement('span');
-		en.textContent = column.header.en;
-
-		item.appendChild(local);
-		item.appendChild(en);
-		headerRow.appendChild(item);
-	});
+function clampRefreshMs(value) {
+	const n = Number(value);
+	if (!Number.isFinite(n)) return DEFAULT_REFRESH_MS;
+	return Math.min(Math.max(n, MIN_REFRESH_MS), MAX_REFRESH_MS);
 }
 
-function setHeaderLogo(elLogo, logoUrl) {
-	if (!elLogo) return;
-
-	if (!logoUrl) {
-		const existing = elLogo.querySelector('img');
-		if (existing) elLogo.removeChild(existing);
-		elLogo.style.display = 'flex';
-		return;
-	}
-
-	let img = elLogo.querySelector('img');
-	if (!img) {
-		img = document.createElement('img');
-		img.alt = 'Line Logo';
-		elLogo.replaceChildren(img);
-	}
-
-	const currentSrc = img.getAttribute('src') || '';
-	const nextHref = new URL(logoUrl, window.location.href).href;
-	if (currentSrc !== logoUrl && img.src !== nextHref) {
-		img.setAttribute('src', logoUrl);
-	}
-	elLogo.style.display = 'flex';
+function getDataSource() {
+	const t = new URLSearchParams(window.location.search).get('t');
+	const name = !t ? 'demo' : /^[a-zA-Z0-9_-]+$/.test(t) ? t : null;
+	return { dataSource: `./timetable/${name || 'demo'}.json`, invalidQuery: name === null };
 }
 
 async function fetchData() {
 	try {
-		// Clear Previous Error State
 		const board = document.getElementById('board');
 		const statusEl = document.getElementById('system-status');
 		if (board) board.classList.remove('board-error');
-		if (statusEl) statusEl.innerHTML = '';
+		if (statusEl) statusEl.replaceChildren();
 
-		let json;
-
-		if (PREVIEW_MODE) {
-			const previewData = sessionStorage.getItem('flapemu_preview');
-			if (previewData) {
-				console.log('[System] Loading preview data from editor...');
-				json = JSON.parse(previewData);
-			} else {
-				console.warn('[System] Preview mode but no data found in sessionStorage');
-				return;
-			}
-		} else {
-			if (INVALID_TIMETABLE_QUERY) {
-				throw new Error("Invalid timetable query parameter 't'.");
-			}
-			console.log(`[System] Fetching ${DATA_SOURCE}...`);
-			const response = await fetch(DATA_SOURCE, { cache: "no-store" });
-			if (!response.ok) throw new Error("API Network response was not ok");
-			json = await response.json();
+		const urlParams = getDataSource();
+		if (urlParams.invalidQuery) {
+			throw new Error("Invalid timetable query parameter 't'.");
 		}
+		console.log(`[System] Fetching ${urlParams.dataSource}...`);
+		const response = await fetch(urlParams.dataSource, { cache: "no-store" });
+		if (!response.ok) throw new Error("API Network response was not ok");
+		const json = await response.json();
 
-		const { scheduleData, presetsData, metaData } = prepareBoardData(json, FILTER_TRACKS);
+		const config = normalizeBoardConfig(json);
+		storedStatus = (config.ui && config.ui.errorMessage) || null;
+		refreshIntervalMs = clampRefreshMs(config.ui && config.ui.refreshMs);
 
-		// Auto-Layout
-		const adjustColumnWidth = (cssVar, presetList, scheduleList, minChars = 4) => {
-			const fullList = [...(presetList || []), ...(scheduleList || [])];
-			if (fullList.length === 0) return;
-
-			let maxLen = 0;
-			fullList.forEach(item => {
-				const visualLength = calculateVisualLength(item.local);
-				if (visualLength > maxLen) maxLen = visualLength;
-			});
-
-			if (maxLen < minChars) maxLen = minChars;
-			const pixelWidth = Math.ceil((maxLen * LAYOUT_WIDTH_MULTIPLIER) + LAYOUT_WIDTH_PADDING);
-			document.documentElement.style.setProperty(cssVar, `${pixelWidth}px`);
-		};
-
-		getDynamicWidthColumns().forEach((column) => {
-			adjustColumnWidth(
-				column.widthVar,
-				presetsData[column.presetKey],
-				extractScheduleWords(scheduleData, column.sourceField),
-				column.minChars
-			);
-		});
-
-
-		// --- Browser Tab Title ---
-		const headerData = metaData.header;
-		if (headerData && headerData.line_name && headerData.for) {
-			document.title = `${headerData.line_name.local} ${headerData.for.local}`;
-		} else if (headerData && headerData.line_name) {
-			document.title = headerData.line_name.local || "FlapEmu";
-		} else {
-			document.title = "FlapEmu";
-		}
-
-		// --- Browser Tab Icon ---
-		if (headerData && headerData.logo_url) {
-			setFavicon(headerData.logo_url);
-		}
-
-		// --- Header Update Logic ---
-		if (headerData) {
-			const elLineLocal = document.getElementById('header-line-local');
-			const elLineEn = document.getElementById('header-line-en');
-
-			if (elLineLocal) elLineLocal.textContent = headerData.line_name.local;
-			if (elLineEn) elLineEn.textContent = headerData.line_name.en;
-
-			const elDestLocal = document.getElementById('header-dest-local');
-			const elDestEn = document.getElementById('header-dest-en');
-
-			if (elDestLocal) elDestLocal.textContent = headerData.for.local;
-			if (elDestEn) elDestEn.textContent = headerData.for.en;
-
-			// 3. Logo (SVG)
-			const elLogo = document.getElementById('header-logo');
-			setHeaderLogo(elLogo, headerData.logo_url);
-		} else {
-			// If no header data, we might want to hide the whole top bar or show error?
-			// But existing code for station_name title logic (browser tab) remains above.
-			// We will leave the DOM empty if no data.
-			console.warn("[System] 'header' metadata missing in JSON.");
-		}
-
-
-		if (!isInitialized) {
+		if (!boardInstance) {
 			console.log("[System] Initializing Board...");
-			const rowsContainer = document.getElementById('board-rows');
-			if (rowsContainer) {
-				rowsContainer.innerHTML = "";
-				for (let i = 0; i < ROW_COUNT; i++) {
-					groups.push(new TrainGroup(rowsContainer, presetsData, scheduleData, visibleColumns));
-				}
-				isInitialized = true;
-			}
+			boardInstance = mountBoard(board, config);
 		} else {
-			groups.forEach(g => g.updatePhysicalLists(presetsData, scheduleData));
-		}
-
-		if (!scheduleData || scheduleData.length === 0) return;
-
-		const displayTrains = selectDisplayTrains(scheduleData, ROW_COUNT, new Date());
-
-		for (let i = 0; i < ROW_COUNT; i++) {
-			if (groups[i]) {
-				groups[i].update(displayTrains[i]);
-				if (i < ROW_COUNT - 1) {
-					await sleep(CASCADE_DELAY_MS);
-				}
+			if (config.rows && config.rows.length > 0) {
+				boardInstance.updateBoard(config.presets, config.rows);
 			}
 		}
-
 	} catch (e) {
 		console.error("Error fetching data:", e);
-		// Visual Error Handling
 		const board = document.getElementById('board');
 		const statusEl = document.getElementById('system-status');
 		if (board) board.classList.add('board-error');
+		const st = storedStatus;
 		if (statusEl) {
-			statusEl.innerHTML = `
-				<div class="status-text status-error">
-					<div class="status-main">ただいま調整中 / System Adjustment</div>
-					<div class="status-description">表示の更新を停止しています。アナウンスにご注意ください。<br>Display update paused. Please refer to announcements.</div>
-				</div>
-			`;
+			const statusText = document.createElement('div');
+			statusText.className = 'status-text status-error';
+
+			const main = document.createElement('div');
+			main.className = 'status-main';
+			main.textContent = (st && st.main) || 'ただいま調整中 / System Adjustment';
+
+			const description = document.createElement('div');
+			description.className = 'status-description';
+			if (st && st.description) {
+				description.textContent = st.description;
+			} else {
+				description.appendChild(document.createTextNode('表示の更新を停止しています。アナウンスにご注意ください。'));
+				description.appendChild(document.createElement('br'));
+				description.appendChild(document.createTextNode('Display update paused. Please refer to announcements.'));
+			}
+
+			statusText.appendChild(main);
+			statusText.appendChild(description);
+			statusEl.replaceChildren(statusText);
 		}
 	}
 }
@@ -236,10 +110,11 @@ function startAutoRefresh() {
 		return;
 	}
 
+	console.log(`[Auto-Update] Interval ${refreshIntervalMs}ms`);
 	refreshTimerId = setInterval(() => {
 		console.log('[Auto-Update] Fetching...');
 		requestFetch('interval');
-	}, REFRESH_INTERVAL_MS);
+	}, refreshIntervalMs);
 }
 
 function handleVisibilityChange() {
@@ -253,17 +128,9 @@ function handleVisibilityChange() {
 }
 
 window.addEventListener('load', () => {
-	// Add display mode class to body for CSS targeting
-	document.body.classList.add(`mode-${DISPLAY_MODE}`);
-	renderHeaderRow(visibleColumns);
+	requestFetch('initial').then(() => {
+		startAutoRefresh();
+	});
 
-	const modeProfile = getDisplayModeProfile(DISPLAY_MODE);
-	const topBar = document.querySelector('.top-bar');
-	if (topBar && modeProfile.showTopBar === false) {
-		topBar.style.display = 'none';
-	}
-
-	requestFetch('initial');
-	startAutoRefresh();
 	document.addEventListener('visibilitychange', handleVisibilityChange);
 });

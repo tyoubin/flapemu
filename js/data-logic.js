@@ -1,26 +1,27 @@
-import { BLANK_DATA } from './config.js';
+import { makeBlankData, DEFAULT_BLANK_COLOR, DEFAULT_BLANK_TEXT_COLOR } from './config.js';
 
 /**
  * Create Physical List
  * Merges Presets + Actual Schedule Items + Blanks
  * Ensures uniqueness and maintains order (Presets first, then new schedule items)
  */
-export function createPhysicalList(presetList, actualList, capacity) {
-	const seenLocals = new Set([BLANK_DATA.local]); // Index 0 is always blank
-	let list = [{ ...BLANK_DATA }];
+export function createPhysicalList(presetList, actualList, capacity, blankData) {
+	const BLANK = blankData || makeBlankData(DEFAULT_BLANK_COLOR, DEFAULT_BLANK_TEXT_COLOR);
+	const seenMains = new Set([BLANK.main]); // Index 0 is always blank
+	let list = [{ ...BLANK }];
 
 	// Helper to process and append items
 	const processItems = (sourceArray) => {
 		if (!Array.isArray(sourceArray)) return;
 		sourceArray.forEach(item => {
 			// Only add valid items that haven't been added yet
-			if (item && item.local && item.local.trim() !== "" && !seenLocals.has(item.local)) {
-				seenLocals.add(item.local);
+			if (item && item.main && item.main.trim() !== "" && !seenMains.has(item.main)) {
+				seenMains.add(item.main);
 				list.push({
-					local: item.local,
-					en: item.en,
-					color: item.color || "#202020",
-					textColor: item.textColor || "#f5f5f5"
+					main: item.main,
+					alt: item.alt,
+					color: item.color || BLANK.color,
+					textColor: item.textColor || BLANK.textColor
 				});
 			}
 		});
@@ -32,9 +33,9 @@ export function createPhysicalList(presetList, actualList, capacity) {
 	// 2. Load Actuals
 	processItems(actualList);
 
-	// 3. Fill remaining capacity with BLANK cards
+	// 3. Fill remaining capacity with blank cards
 	while (list.length < capacity) {
-		list.push({ ...BLANK_DATA });
+		list.push({ ...BLANK });
 	}
 
 	return list.slice(0, capacity);
@@ -44,29 +45,30 @@ export function createPhysicalList(presetList, actualList, capacity) {
  * Merge Into Physical List
  * Updates an existing list with new items, using available blank slots
  */
-export function mergeIntoPhysicalList(currentList, presetList, actualList, capacity) {
-	const existingLocals = new Set(currentList.map(i => i.local));
+export function mergeIntoPhysicalList(currentList, presetList, actualList, capacity, blankData) {
+	const BLANK = blankData || makeBlankData(DEFAULT_BLANK_COLOR, DEFAULT_BLANK_TEXT_COLOR);
+	const existingMains = new Set(currentList.map(i => i.main));
 
 	const tryAddItem = (item) => {
-		if (item && item.local && item.local.trim() !== "" && !existingLocals.has(item.local)) {
-			let slotIndex = currentList.findIndex(i => i.local === BLANK_DATA.local);
+		if (item && item.main && item.main.trim() !== "" && !existingMains.has(item.main)) {
+			let slotIndex = currentList.findIndex(i => i.main === BLANK.main);
 
 			if (slotIndex !== -1 && slotIndex !== 0) {
 				currentList[slotIndex] = {
-					local: item.local,
-					en: item.en,
-					color: item.color || "#202020",
-					textColor: item.textColor || "#f5f5f5"
+					main: item.main,
+					alt: item.alt,
+					color: item.color || BLANK.color,
+					textColor: item.textColor || BLANK.textColor
 				};
-				existingLocals.add(item.local);
+				existingMains.add(item.main);
 			} else if (currentList.length < capacity) {
 				currentList.push({
-					local: item.local,
-					en: item.en,
-					color: item.color || "#202020",
-					textColor: item.textColor || "#f5f5f5"
+					main: item.main,
+					alt: item.alt,
+					color: item.color || BLANK.color,
+					textColor: item.textColor || BLANK.textColor
 				});
-				existingLocals.add(item.local);
+				existingMains.add(item.main);
 			}
 		}
 	};
@@ -75,6 +77,6 @@ export function mergeIntoPhysicalList(currentList, presetList, actualList, capac
 	if (actualList) actualList.forEach(tryAddItem);
 
 	while (currentList.length < capacity) {
-		currentList.push({ ...BLANK_DATA });
+		currentList.push({ ...BLANK });
 	}
 }

@@ -9,12 +9,6 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <link rel="stylesheet" href="home.css">
-    <link rel="manifest" href="manifest.json">
-    <link rel="apple-touch-icon" href="icon.png">
-    <meta name="theme-color" content="#000000">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <script src="js/pwa.js"></script>
 </head>
 <body>
 
@@ -22,38 +16,19 @@
     <p class="subtitle">Select a demo</p>
 
     <div class="station-list">
-        <a href="board.html?t=shinagawa&mode=concourse&rows=7" class="station-card orange">
-            <div class="station-name">Concourse Demo</div>
-            <div class="line-name">Big screen for concourse deployment</div>
+        <a href="board.html?t=demo" class="station-card blue">
+            <div class="station-name">Train Board</div>
+            <div class="line-name">Full railway timetable with all columns (378 rows)</div>
         </a>
-        <a href="board.html?t=kumamoto&mode=gate&rows=3&track=11,12" class="station-card red">
-            <div class="station-name">Ticket Gate Demo</div>
-            <div class="line-name">Simplified element, filters tracks for riders using the gate</div>
-        </a>
-        <a href="board.html?t=sendai&mode=platform&rows=2&track=11" class="station-card green">
-            <div class="station-name">Platform Demo</div>
-            <div class="line-name">Focus on a specific track</div>
-        </a>
-        <a href="board.html?rows=4" class="station-card blue">
-            <div class="station-name">Auto Refresh</div>
-            <div class="line-name">Dense timetable for observing the auto-refresh feature</div>
-        </a>
-        <a href="board.html?t=foobar" class="station-card red">
-            <div class="station-name">Error Demo</div>
+        <a href="board.html?t=__nonexistent__" class="station-card green">
+            <div class="station-name">Error State</div>
             <div class="line-name">Emulates a data fetch error</div>
-        </a>
-        <a href="editor.html" class="station-card orange">
-            <div class="station-name">✏️ Timetable Editor</div>
-            <div class="line-name">Create & Edit Schedules</div>
         </a>
     </div>
     <div class="intro-section">
         <h2>About FlapEmu</h2>
         <p>
             FlapEmu is an emulator for split-flap displays, often seen in train stations and airports. It dynamically loads timetable data from pre-defined data and visually simulates the iconic flap animation to display schedules.
-        </p>
-        <p>
-            FlapEmuは、駅や空港などでよく見られるフリップ式表示器のエミュレーターです。事前に定義されたデータから時刻表データを動的に読み込み、象徴的なフリップアニメーションを視覚的にシミュレーションして時刻表を表示します。
         </p>
         <div class="features-grid">
             <div class="feature-item">

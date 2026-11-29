@@ -1,8 +1,8 @@
-import { normalizeTimetable } from './data-normalize.js';
+import { normalizeBoardConfig } from './data-normalize.js';
 
-function parseDepartMinutes(departTime) {
-	if (typeof departTime !== 'string') return null;
-	const match = departTime.match(/^(\d{1,2}):(\d{2})$/);
+function parseTimeMinutes(value) {
+	if (typeof value !== 'string') return null;
+	const match = value.match(/^(\d{1,2}):(\d{2})$/);
 	if (!match) return null;
 
 	const hours = Number(match[1]);
@@ -11,56 +11,65 @@ function parseDepartMinutes(departTime) {
 	return (hours * 60) + minutes;
 }
 
-export function applyTrackFilter(scheduleData, filterTracks) {
-	if (!Array.isArray(scheduleData)) return [];
-	if (!filterTracks || filterTracks.length === 0) return [...scheduleData];
-
-	return scheduleData.filter((train) => filterTracks.includes(String(train.track_no)));
-}
-
-export function sortScheduleByDepartTime(scheduleData) {
-	if (!Array.isArray(scheduleData)) return [];
-	return [...scheduleData].sort((a, b) => {
-		const left = a?.depart_time || '';
-		const right = b?.depart_time || '';
+export function sortByField(rows, field) {
+	if (!Array.isArray(rows)) return [];
+	return [...rows].sort((a, b) => {
+		const left = a?.[field] || '';
+		const right = b?.[field] || '';
 		return left.localeCompare(right);
 	});
 }
 
-export function extractScheduleWords(scheduleData, field) {
-	if (!Array.isArray(scheduleData)) return [];
-	return scheduleData.map((item) => {
-		if (item[field] && item[field].local) return item[field];
-		return { local: '' };
+export function extractFieldWords(rows, field) {
+	if (!Array.isArray(rows)) return [];
+	return rows.map((item) => {
+		if (item[field] && item[field].main) return item[field];
+		return { main: '' };
 	});
 }
 
-export function selectDisplayTrains(scheduleData, rowCount, now = new Date()) {
-	if (!Array.isArray(scheduleData) || scheduleData.length === 0 || rowCount <= 0) return [];
+/**
+ * Select which rows fill the board.
+ * @param {object} [windowOpts]
+ * @param {'nextByTime'|'static'} [windowOpts.strategy='nextByTime']
+ * @param {string} [windowOpts.timeField='depart_time']
+ */
+export function selectDisplayRows(rows, rowCount, windowOpts = {}, now = new Date()) {
+	if (!Array.isArray(rows) || rows.length === 0 || rowCount <= 0) return [];
 
+	const opts = windowOpts || {};
+	const strategy = opts.strategy || 'nextByTime';
+	const timeField = opts.timeField || 'depart_time';
+
+	if (strategy === 'static') {
+		return rows.slice(0, rowCount);
+	}
+
+	// nextByTime (default): start at first row at/after now, wrap to fill rowCount.
 	const currentMinutes = (now.getHours() * 60) + now.getMinutes();
-	let startIndex = scheduleData.findIndex((train) => {
-		const departMinutes = parseDepartMinutes(train.depart_time);
+	let startIndex = rows.findIndex((row) => {
+		const departMinutes = parseTimeMinutes(row[timeField]);
 		return departMinutes !== null && departMinutes >= currentMinutes;
 	});
 
 	if (startIndex === -1) startIndex = 0;
 
-	const displayTrains = [];
+	const displayRows = [];
 	for (let i = 0; i < rowCount; i++) {
-		const dataIndex = (startIndex + i) % scheduleData.length;
-		displayTrains.push(scheduleData[dataIndex]);
+		const dataIndex = (startIndex + i) % rows.length;
+		displayRows.push(rows[dataIndex]);
 	}
-	return displayTrains;
+	return displayRows;
 }
 
-export function prepareBoardData(rawData, filterTracks) {
-	const normalized = normalizeTimetable(rawData);
-	const scheduleData = sortScheduleByDepartTime(applyTrackFilter(normalized.schedule, filterTracks));
-
+export function prepareBoardData(rawData) {
+	const config = normalizeBoardConfig(rawData);
 	return {
-		presetsData: normalized.presets || {},
-		metaData: normalized.meta || {},
-		scheduleData
+		presets: config.presets,
+		rows: config.rows,
+		columns: config.columns,
+		ui: config.ui
 	};
 }
+
+export { parseTimeMinutes };
