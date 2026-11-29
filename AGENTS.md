@@ -12,7 +12,7 @@ Preserve skeuomorphic quality and mechanical behavior when making changes.
 
 1. Keep the mechanical illusion intact (spool traversal, card thickness pulse, bezel shadow, lighting).
 2. Keep architecture data-driven and centralized (normalize/pipeline/library modules).
-3. Do not introduce frameworks or toolchains unless explicitly requested.
+3. Keep the published package framework-free, build-free, and runtime-dependency-free. Dev-only verification tooling (Playwright, TypeScript, CI) is expected; it is never published to consumers.
 4. Prefer small, local changes; preserve existing visual behavior unless requested.
 
 ---
@@ -21,13 +21,13 @@ Preserve skeuomorphic quality and mechanical behavior when making changes.
 
 ### Module Dependency Order
 ```
-config.js → data-normalize.js → board-pipeline.js
-config.js → data-logic.js → FlapUnit.js → RowGroup.js → flapemu.js (public entry)
+config.js → data-normalize.js → board-pipeline.js → flapemu.js
+config.js → data-logic.js → FlapUnit.js → RowGroup.js → flapemu.js
 config.js → utils.js → record-transform.js → RowGroup.js
 ```
 
-### 1. Public Entry (`js/flapemu.js`)
-Single export: `mountBoard(el, config)`. The board library entry point.
+### 1. Public Entry (`js/index.js`, implemented in `js/flapemu.js`)
+`js/index.js` is the package entry point; it exports `mountBoard`, `normalizeBoardConfig`, `validateBoardConfig`, and `BOARD_CONFIG_VERSION`. The runtime module `js/flapemu.js` exports only `mountBoard(el, config)`.
 - Accepts a v3 config object `{ columns, presets, rows, ui }` and normalizes missing top-level fields
 - Creates DOM (header row, rows container) inside `el`
 - Calculates dynamic column widths
@@ -48,7 +48,7 @@ Only `?t=` is parsed by the demo shell for JSON selection. All other display par
 
 ### 3. Domain Pipeline (`js/board-pipeline.js`)
 Generic (domain-neutral) data flow helpers:
-- `prepareBoardData(raw)` — normalize + return `{ presets, rows, columns, ui }`
+- `prepareBoardData(raw)` — internal normalize helper returning `{ presets, rows, columns, ui }` (not part of the public API; shells call `normalizeBoardConfig` directly)
 - `selectDisplayRows(data, n, windowOpts, now)` — time-window selection; `windowOpts = { strategy: 'nextByTime'|'static', timeField }`
 - `sortByField(data, field)` — field sort
 - `extractFieldWords(data, field)` — word extraction
@@ -118,7 +118,16 @@ Tiny helpers extracted for reuse: `getNumericCharset`, `parseTimeMinutes`.
 4. `examples/host-integration.html` — Refresh / Destroy / Remount work; remount restores layout and leaves no stale styles.
 5. Check one long and one short destination — the dynamic column width adapts without clipping text.
 
-Keep this manual step until browser automation is explicitly requested; do not add test dependencies for it.
+The automated equivalent is `npm run test:browser` (Playwright); the manual checklist is a supplement for visual review, not a substitute for a green CI run.
+
+## Verification
+
+Run locally before opening a PR; CI runs the same steps:
+
+- `npm test` — Node logic tests (`node:test`, mock DOM)
+- `npm run test:coverage` — built-in coverage report
+- `npm run test:types` — TypeScript consumer smoke test against the published entry point
+- `npm run test:browser` — Playwright smoke test (first run needs `npx playwright install chromium`)
 
 ## Editing Rules for Future AI Agents
 

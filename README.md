@@ -132,9 +132,15 @@ Using `file:///` to open the files will not work because CORS policy. Use the pr
 generator. Edit it directly, keep `schema_version: 3`, and validate it before
 committing.
 
-Run `npm test` for the Node test suite, or `npm run test:coverage` to include a
-built-in coverage report (no extra dependencies). Open follow-up work is tracked
-in [Roadmap.md](Roadmap.md).
+Verification (all dev-only; the published package still has zero runtime
+dependencies and no build step):
+
+* `npm test` — Node logic tests
+* `npm run test:coverage` — built-in coverage report
+* `npm run test:types` — TypeScript consumer smoke test against `index.d.ts`
+* `npm run test:browser` — Playwright smoke test (first run: `npx playwright install chromium`)
+
+Open follow-up work is tracked in [Roadmap.md](Roadmap.md).
 
 ## Deployment & Production
 
