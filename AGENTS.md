@@ -40,7 +40,7 @@ The library owns zero chrome — no top bar, no meta, no URL parsing.
 ### 2. Product Shells (`main.js`)
 Thin consumers of the library:
 - Fetch JSON from a URL or hardcoded path
-- Normalize via pipeline (`prepareBoardData`)
+- Normalize via `normalizeBoardConfig` (exported from the public entry point)
 - Call `mountBoard()` on first load, `instance.updateBoard()` on refresh
 - Handle auto-refresh, visibility, error overlays; own all page chrome
 
