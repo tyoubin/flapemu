@@ -132,7 +132,9 @@ Using `file:///` to open the files will not work because CORS policy. Use the pr
 generator. Edit it directly, keep `schema_version: 3`, and validate it before
 committing.
 
-Open follow-up work is tracked in [Roadmap.md](Roadmap.md).
+Run `npm test` for the Node test suite, or `npm run test:coverage` to include a
+built-in coverage report (no extra dependencies). Open follow-up work is tracked
+in [Roadmap.md](Roadmap.md).
 
 ## Deployment & Production
 
