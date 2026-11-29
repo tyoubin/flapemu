@@ -31,21 +31,6 @@ export function validateBoardConfig(raw) {
 	}
 	if (!Array.isArray(raw.columns)) {
 		errors.push('columns must be an array');
-	} else {
-		const keys = new Set();
-		raw.columns.forEach((column, index) => {
-			const path = `columns[${index}]`;
-			if (!column || typeof column !== 'object' || Array.isArray(column)) {
-				errors.push(`${path} must be an object`);
-				return;
-			}
-			if (typeof column.key !== 'string' || !column.key) errors.push(`${path}.key must be a non-empty string`);
-			else if (keys.has(column.key)) errors.push(`${path}.key must be unique`);
-			else keys.add(column.key);
-			if (!COLUMN_KINDS.has(column.kind)) errors.push(`${path}.kind must be chars, time, or word`);
-			if (typeof column.sourceField !== 'string' || !column.sourceField) errors.push(`${path}.sourceField must be a non-empty string`);
-			if (column.kind === 'chars' && column.unitCount !== undefined && (!Number.isInteger(column.unitCount) || column.unitCount < 1)) errors.push(`${path}.unitCount must be a positive integer`);
-		});
 	}
 	if (raw.presets !== undefined) {
 		if (!raw.presets || typeof raw.presets !== 'object' || Array.isArray(raw.presets)) {

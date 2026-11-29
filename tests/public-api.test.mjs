@@ -24,6 +24,16 @@ assert.deepEqual(validateBoardConfig({
 }), { valid: true, errors: [] });
 assert.equal(validateBoardConfig({ columns: [{ key: 'x', kind: 'bad', sourceField: '' }], ui: { rows: 0 } }).valid, false);
 
+// Column errors must be reported exactly once (no duplicated validation passes).
+const columnErrors = validateBoardConfig({
+	columns: [{ key: 'x', kind: 'bad', sourceField: '' }]
+}).errors;
+assert.deepEqual(columnErrors, [
+	'columns[0].kind must be chars, time, or word',
+	'columns[0].sourceField must be a non-empty string'
+]);
+console.log('validateBoardConfig reports column errors without duplicates');
+
 const errors = validateBoardConfig({
 	columns: [{ key: 'x', kind: 'word', sourceField: 'dest', presetKey: 'missing' }],
 	presets: { badPreset: 'not-array', invalidList: [null] },
