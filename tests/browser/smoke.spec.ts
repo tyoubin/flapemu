@@ -19,7 +19,8 @@ test('flaps use shared perspective and lightweight resting layers', async ({ pag
 
   const details = await page.evaluate(() => {
     const row = document.querySelector('#board .row-group')!;
-    const flap = row.querySelector('.flap-unit')!;
+    // Cascade animations run for several seconds after mount; sample a resting card.
+    const flap = row.querySelector('.flap-unit:not(.flipping)')!;
     const front = flap.querySelector('.flap.front')!;
     const charContent = row.querySelector('.flap-char .card-content')!;
     return {
