@@ -244,8 +244,7 @@ body {
     z-index: 10;
     border-radius: 2px;
     /* Symmetrical bezel shadow for even lighting */
-    box-shadow: inset 3px 0 4px rgba(0, 0, 0, 0.45), inset -3px 0 4px rgba(0, 0, 0, 0.45),
-        inset 0 2px 4px rgba(0, 0, 0, 0.6), inset 0 -1px 2px rgba(255, 255, 255, 0.05);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6), inset 0 -1px 2px rgba(255, 255, 255, 0.05);
     pointer-events: none;
 }
 
@@ -332,7 +331,6 @@ body {
     justify-content: center;
     align-items: center;
     font-size: var(--char-font);
-    font-variant-numeric: tabular-nums;
     font-family: "Helvetica Neue",
         Helvetica,
         Arial,
@@ -347,7 +345,6 @@ body {
     justify-content: center;
     font-size: var(--local-font);
     font-weight: 800;
-    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.06);
     padding-bottom: 0px;
     line-height: 1;
     white-space: nowrap;
@@ -375,7 +372,6 @@ body {
     top: 0;
     border-radius: 2px 2px 0 0;
     border-bottom: 1px solid rgba(0, 0, 0, 0.3);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
     z-index: 1;
     transform-origin: bottom;
 }
@@ -385,7 +381,6 @@ body {
     top: 50%;
     border-radius: 0 0 2px 2px;
     border-top: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.35);
     z-index: 0;
     transform-origin: top;
 }
@@ -407,12 +402,12 @@ body {
 
 .flipping .flap.front {
     animation: flip-down-front var(--flap-speed) ease-in forwards;
-    animation-delay: calc(var(--unit-index, 0) * 12ms);
+    animation-delay: var(--flip-delay, 0ms);
 }
 
 .flipping .flap.back {
     animation: flip-down-back var(--flap-speed) ease-out forwards;
-    animation-delay: calc(var(--unit-index, 0) * 12ms);
+    animation-delay: var(--flip-delay, 0ms);
 }
 
 .flipping .bottom::before {
@@ -425,7 +420,7 @@ body {
     background: linear-gradient(to bottom, #000, transparent);
     opacity: 0;
     animation: cast-shadow var(--flap-speed) linear;
-    animation-delay: calc(var(--unit-index, 0) * 12ms);
+    animation-delay: var(--flip-delay, 0ms);
     /* The speed here will automatically follow the variable */
     /* Make sure the z-index is high enough to cover the text */
     z-index: 20;
@@ -461,7 +456,7 @@ body {
 
     /* Animation binding: follows the page turning speed */
     animation: thickness-pulse var(--flap-speed) ease-in-out;
-    animation-delay: calc(var(--unit-index, 0) * 12ms);
+    animation-delay: var(--flip-delay, 0ms);
 }
 
 /* Thickness pulse animation */
@@ -520,11 +515,6 @@ body {
         filter: brightness(0.6) contrast(1);
     }
 
-    92% {
-        /* Slight mechanical overshoot before the card seats */
-        transform: rotateX(-183deg);
-    }
-
     100% {
         transform: rotateX(-180deg);
         /* Completely flipped down */
@@ -550,11 +540,6 @@ body {
            Subtle diffused reflection as it catches the light.
         */
         filter: brightness(1.2);
-    }
-
-    92% {
-        /* Matching overshoot as the bottom card seats */
-        transform: rotateX(2deg);
     }
 
     100% {

@@ -22,13 +22,11 @@ test('flaps use shared perspective and lightweight resting layers', async ({ pag
     // Cascade animations run for several seconds after mount; sample a resting card.
     const flap = row.querySelector('.flap-unit:not(.flipping)')!;
     const front = flap.querySelector('.flap.front')!;
-    const charContent = row.querySelector('.flap-char .card-content')!;
     return {
       rowPerspective: getComputedStyle(row).perspective,
       flapPerspective: getComputedStyle(flap).perspective,
       unitIndex: flap.style.getPropertyValue('--unit-index'),
       willChange: getComputedStyle(front).willChange,
-      numeric: getComputedStyle(charContent).fontVariantNumeric,
     };
   });
 
@@ -36,7 +34,6 @@ test('flaps use shared perspective and lightweight resting layers', async ({ pag
   expect(details.flapPerspective).toBe('none');
   expect(details.unitIndex).not.toBe('');
   expect(details.willChange).toBe('auto');
-  expect(details.numeric).toContain('tabular-nums');
 });
 
 test('a first-load failure shows the fallback error overlay', async ({ page }) => {

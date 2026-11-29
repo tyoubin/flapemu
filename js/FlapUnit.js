@@ -7,6 +7,7 @@ export class FlapUnit {
 	constructor(parentElement, cssClass, type, fallbackMs = FLAP_ANIMATION_FALLBACK_MS, animationMs = DEFAULT_FLAP_ANIMATION_MS, unitIndex = 0) {
 		this.element = document.createElement('div');
 		this.element.className = `flap-unit ${cssClass}`;
+		this.unitIndex = unitIndex;
 		this.element.style.setProperty('--unit-index', String(unitIndex));
 		this.fallbackMs = fallbackMs;
 		this.animationMs = animationMs;
@@ -115,6 +116,11 @@ export class FlapUnit {
 
 		this.targetPointer = nextIndex;
 		if (this.pointer !== this.targetPointer && !this.isAnimating) {
+			// One short, one-time offset when this unit starts a new traverse.
+			// Re-applying a delay on every step would make long flips much slower.
+			if (this.unitIndex) {
+				this.element.style.setProperty('--flip-delay', `${this.unitIndex * 6}ms`);
+			}
 			this.step();
 		}
 	}
@@ -159,6 +165,7 @@ export class FlapUnit {
 			if (this.backFlap) this.backFlap.removeEventListener('animationend', onAnimationFinish);
 			clearTimeout(fallbackTimeout);
 			this.element.style.removeProperty('--flap-speed');
+			this.element.style.removeProperty('--flip-delay');
 
 			this.element.classList.remove('flipping');
 			this.renderTo(this.frontContent, nextData);
