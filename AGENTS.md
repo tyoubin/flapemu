@@ -99,7 +99,7 @@ Tiny helpers extracted for reuse: `getNumericCharset`, `parseTimeMinutes`.
    * thickness pulse (`.flap-unit.flipping::after`)
    * lighting keyframes for matt card reflection
 3. Keep header/row class alignment strategy intact (`col-*` classes shared).
-4. Mobile scaling (`--scale-factor`) exists to preserve flap proportions.
+4. Mobile scaling uses dimension custom properties (`--char-width`, `--char-height`, `--word-height`, font sizes), never `transform: scale`, so text stays crisp.
 
 ---
 

@@ -14,6 +14,30 @@ test('demo board renders headers and flap units', async ({ page }) => {
   expect(destWidth.trim()).not.toBe('');
 });
 
+test('flaps use shared perspective and lightweight resting layers', async ({ page }) => {
+  await page.goto('/board.html?t=demo');
+
+  const details = await page.evaluate(() => {
+    const row = document.querySelector('#board .row-group')!;
+    const flap = row.querySelector('.flap-unit')!;
+    const front = flap.querySelector('.flap.front')!;
+    const charContent = row.querySelector('.flap-char .card-content')!;
+    return {
+      rowPerspective: getComputedStyle(row).perspective,
+      flapPerspective: getComputedStyle(flap).perspective,
+      unitIndex: flap.style.getPropertyValue('--unit-index'),
+      willChange: getComputedStyle(front).willChange,
+      numeric: getComputedStyle(charContent).fontVariantNumeric,
+    };
+  });
+
+  expect(details.rowPerspective).not.toBe('none');
+  expect(details.flapPerspective).toBe('none');
+  expect(details.unitIndex).not.toBe('');
+  expect(details.willChange).toBe('auto');
+  expect(details.numeric).toContain('tabular-nums');
+});
+
 test('a first-load failure shows the fallback error overlay', async ({ page }) => {
   await page.goto('/board.html?t=__nonexistent__');
 
