@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { getColumnTarget, buildActualWordMap } from '../js/record-transform.js';
 import { selectDisplayRows } from '../js/board-pipeline.js';
+import { flapFallbackMs } from '../js/config.js';
 
 describe('getColumnTarget', () => {
 	it('pads and defaults chars targets', () => {
@@ -32,6 +33,17 @@ describe('getColumnTarget', () => {
 
 	it('returns null for unknown kinds', () => {
 		assert.equal(getColumnTarget({ kind: 'unknown', sourceField: 'x' }, { x: 'val' }), null);
+	});
+});
+
+describe('flapFallbackMs', () => {
+	it('keeps the default safety net for normal speeds', () => {
+		assert.equal(flapFallbackMs(150), 1000);
+		assert.equal(flapFallbackMs(undefined), 1000);
+	});
+
+	it('grows with a slower configured flap animation', () => {
+		assert.equal(flapFallbackMs(1200), 1800);
 	});
 });
 

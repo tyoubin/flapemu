@@ -11,6 +11,16 @@ export function makeBlankData(blankColor, blankTextColor) {
 }
 
 export const FLAP_ANIMATION_FALLBACK_MS = 1000;
+export const DEFAULT_FLAP_ANIMATION_MS = 150;
+
+/**
+ * Safety net for `animationend`. It must outlast the slowest configured flap
+ * speed, otherwise the fallback fires mid-animation and the card snaps.
+ */
+export function flapFallbackMs(animationMs) {
+	const ms = Number(animationMs) || DEFAULT_FLAP_ANIMATION_MS;
+	return Math.max(FLAP_ANIMATION_FALLBACK_MS, ms * 1.5);
+}
 export const LAYOUT_WIDTH_MULTIPLIER = 32;
 export const LAYOUT_WIDTH_PADDING = 20;
 

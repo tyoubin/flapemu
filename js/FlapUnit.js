@@ -1,12 +1,15 @@
-import { FLAP_ANIMATION_FALLBACK_MS } from './config.js';
+import { DEFAULT_FLAP_ANIMATION_MS, FLAP_ANIMATION_FALLBACK_MS } from './config.js';
 import { createPhysicalList, mergeIntoPhysicalList } from './data-logic.js';
 
 const BLANK_MAIN = " ";
 
 export class FlapUnit {
-	constructor(parentElement, cssClass, type) {
+	constructor(parentElement, cssClass, type, fallbackMs = FLAP_ANIMATION_FALLBACK_MS, animationMs = DEFAULT_FLAP_ANIMATION_MS, unitIndex = 0) {
 		this.element = document.createElement('div');
 		this.element.className = `flap-unit ${cssClass}`;
+		this.element.style.setProperty('--unit-index', String(unitIndex));
+		this.fallbackMs = fallbackMs;
+		this.animationMs = animationMs;
 		this.type = type;
 		this.pointer = 0;
 		this.targetPointer = 0;
@@ -126,6 +129,14 @@ export class FlapUnit {
 		this.pointer = (this.pointer + 1) % this.physicalList.length;
 		let nextData = this.physicalList[this.pointer];
 
+		// Long traversals ratchet quickly, then slow down near the target.
+		// The board still rotates in one direction only, like real hardware.
+		const remaining = (this.targetPointer - this.pointer + this.physicalList.length) % this.physicalList.length;
+		if (remaining > 8) {
+			const fastMs = Math.max(40, this.animationMs * 0.35);
+			this.element.style.setProperty('--flap-speed', `${fastMs / 1000}s`);
+		}
+
 		this.element.classList.remove('flipping');
 		void this.element.offsetWidth;
 
@@ -147,6 +158,7 @@ export class FlapUnit {
 			finished = true;
 			if (this.backFlap) this.backFlap.removeEventListener('animationend', onAnimationFinish);
 			clearTimeout(fallbackTimeout);
+			this.element.style.removeProperty('--flap-speed');
 
 			this.element.classList.remove('flipping');
 			this.renderTo(this.frontContent, nextData);
@@ -166,13 +178,13 @@ export class FlapUnit {
 			return;
 		}
 
-		const fallbackTimeout = setTimeout(onAnimationFinish, FLAP_ANIMATION_FALLBACK_MS);
+		const fallbackTimeout = setTimeout(onAnimationFinish, this.fallbackMs);
 	}
 }
 
 export class CharFlap extends FlapUnit {
-	constructor(parent, chars, capacity) {
-		super(parent, 'flap-char', 'char');
+	constructor(parent, chars, capacity, fallbackMs, animationMs, unitIndex) {
+		super(parent, 'flap-char', 'char', fallbackMs, animationMs, unitIndex);
 		let list = chars.split('');
 		if (!list.includes(" ")) list.unshift(" ");
 		while (list.length < capacity) list.push(" ");
@@ -183,8 +195,8 @@ export class CharFlap extends FlapUnit {
 }
 
 export class WordFlap extends FlapUnit {
-	constructor(parent, presetList, actualList, capacity, blankData, textAlign) {
-		super(parent, 'flap-word', 'word');
+	constructor(parent, presetList, actualList, capacity, blankData, textAlign, fallbackMs, animationMs, unitIndex) {
+		super(parent, 'flap-word', 'word', fallbackMs, animationMs, unitIndex);
 		this.blankData = blankData;
 		this.textAlign = textAlign || 'center';
 		this.physicalList = createPhysicalList(presetList, actualList, capacity, blankData);

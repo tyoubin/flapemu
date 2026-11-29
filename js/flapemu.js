@@ -1,6 +1,6 @@
 import { selectDisplayRows, extractFieldWords } from './board-pipeline.js';
 import { sleep, calculateVisualLength } from './utils.js';
-import { LAYOUT_WIDTH_MULTIPLIER, LAYOUT_WIDTH_PADDING, makeBlankData } from './config.js';
+import { DEFAULT_FLAP_ANIMATION_MS, LAYOUT_WIDTH_MULTIPLIER, LAYOUT_WIDTH_PADDING, flapFallbackMs, makeBlankData } from './config.js';
 import { RowGroup } from './RowGroup.js';
 import { normalizeBoardConfig } from './data-normalize.js';
 
@@ -71,6 +71,8 @@ export function mountBoard(el, config) {
 	const rowCount = ui.rows || 12;
 	const blankData = makeBlankData(ui.blankColor, ui.blankTextColor);
 	const windowOpts = resolveWindowOpts(ui);
+	const flapAnimationMs = Number(ui.flapAnimationMs) || DEFAULT_FLAP_ANIMATION_MS;
+	const fallbackMs = flapFallbackMs(flapAnimationMs);
 
 	// Clone layout fields so we never mutate the caller's column objects.
 	const visibleColumns = rawColumns
@@ -85,7 +87,7 @@ export function mountBoard(el, config) {
 	el.innerHTML = '';
 
 	if (ui.flapAnimationMs) {
-		el.style.setProperty('--flap-speed', `${ui.flapAnimationMs / 1000}s`);
+		el.style.setProperty('--flap-speed', `${flapAnimationMs / 1000}s`);
 	}
 	if (ui.colGap) {
 		el.style.setProperty('--col-gap', ui.colGap);
@@ -170,7 +172,7 @@ export function mountBoard(el, config) {
 
 	const groups = [];
 	for (let i = 0; i < rowCount; i++) {
-		groups.push(new RowGroup(rowsContainer, presets, rows, visibleColumns, blankData));
+		groups.push(new RowGroup(rowsContainer, presets, rows, visibleColumns, blankData, fallbackMs, flapAnimationMs));
 	}
 
 	async function cascadeUpdate(displayRows) {

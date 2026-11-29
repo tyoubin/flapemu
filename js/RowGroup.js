@@ -4,7 +4,7 @@ import { getCap } from './utils.js';
 import { CharFlap, WordFlap } from './FlapUnit.js';
 
 export class RowGroup {
-	constructor(container, presets, scheduleData, columns = [], blankData) {
+	constructor(container, presets, scheduleData, columns = [], blankData, fallbackMs, animationMs) {
 		this.groupEl = document.createElement('div');
 		this.groupEl.className = 'row-group';
 		container.appendChild(this.groupEl);
@@ -16,6 +16,9 @@ export class RowGroup {
 		this.columns = columns;
 		this.controllers = {};
 		this.blankData = blankData;
+		this.fallbackMs = fallbackMs;
+		this.animationMs = animationMs;
+		this.unitIndex = 0;
 
 		const safePresets = presets || {};
 		const actualByField = buildActualWordMap(this.columns, scheduleData);
@@ -30,7 +33,7 @@ export class RowGroup {
 		if (column.kind === 'chars') {
 			const units = [];
 			for (let i = 0; i < column.unitCount; i++) {
-				units.push(new CharFlap(parent, column.charset, column.unitCapacity));
+				units.push(new CharFlap(parent, column.charset, column.unitCapacity, this.fallbackMs, this.animationMs, this.unitIndex++));
 			}
 			return { kind: 'chars', units };
 		}
@@ -39,13 +42,13 @@ export class RowGroup {
 			const units = [];
 			const nums = getNumericCharset();
 			const sep = column.timeSeparator || ":";
-			units.push(new CharFlap(parent, nums, column.unitCapacity));
-			units.push(new CharFlap(parent, nums, column.unitCapacity));
-			const separator = new CharFlap(parent, sep, 1);
+			units.push(new CharFlap(parent, nums, column.unitCapacity, this.fallbackMs, this.animationMs, this.unitIndex++));
+			units.push(new CharFlap(parent, nums, column.unitCapacity, this.fallbackMs, this.animationMs, this.unitIndex++));
+			const separator = new CharFlap(parent, sep, 1, this.fallbackMs, this.animationMs, this.unitIndex++);
 			separator.setTarget(sep);
 			units.push(separator);
 			units.push(new CharFlap(parent, nums, column.unitCapacity));
-			units.push(new CharFlap(parent, nums, column.unitCapacity));
+			units.push(new CharFlap(parent, nums, column.unitCapacity, this.fallbackMs, this.animationMs, this.unitIndex++));
 			return { kind: 'chars', units };
 		}
 
@@ -54,7 +57,7 @@ export class RowGroup {
 			const actualList = actualByField[column.sourceField] || [];
 			return {
 				kind: 'word',
-				unit: new WordFlap(parent, presetList, actualList, getCap(presetList, actualList), this.blankData, column.textAlign)
+				unit: new WordFlap(parent, presetList, actualList, getCap(presetList, actualList), this.blankData, column.textAlign, this.fallbackMs, this.animationMs, this.unitIndex++)
 			};
 		}
 
