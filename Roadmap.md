@@ -6,6 +6,6 @@ The library-decoupling work is complete: `mountBoard()` mounts a v3 JSON config,
 
 ## Next steps
 
-- [ ] Add a browser-level integration test (e.g. headless Playwright) that validates full rendering in a real DOM.
+- [ ] Run the manual browser smoke checklist in [AGENTS.md](AGENTS.md#browser-smoke-checklist) for each release candidate; replace it with headless Playwright coverage only if the no-toolchain constraint is lifted.
 - [ ] Add `cascadeMs` and `refreshMs` controls to the refresh button in `examples/host-integration.html`.
 - [ ] Consider publishing to npm after validating real-world consumer usage.

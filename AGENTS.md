@@ -108,6 +108,18 @@ Tiny helpers extracted for reuse: `getNumericCharset`, `parseTimeMinutes`.
 * JSON (`timetable/*.json`) must remain network-only — never cache it.
 * The library ships no service worker; consumers own any service worker and its cache invalidation.
 
+## Browser Smoke Checklist
+
+`npm test` covers config, pipeline, and lifecycle logic with a mock DOM; it does not verify real rendering or CSS animation. Before a release or any visual change, run `python3 serve.py` and check in a browser:
+
+1. `http://localhost:8086/board.html?t=demo` — cards render, flaps animate on first load, columns line up with headers.
+2. Wait for an auto-refresh (or lower `ui.refreshMs` in `timetable/demo.json`) — rows update without rebuilding the DOM and without visible flicker.
+3. `board.html?t=__nonexistent__` — the error overlay appears with the configured `ui.errorMessage` text.
+4. `examples/host-integration.html` — Refresh / Destroy / Remount work; remount restores layout and leaves no stale styles.
+5. Check one long and one short destination — the dynamic column width adapts without clipping text.
+
+Keep this manual step until browser automation is explicitly requested; do not add test dependencies for it.
+
 ## Editing Rules for Future AI Agents
 
 1. For column or mode changes:
@@ -124,6 +136,7 @@ Tiny helpers extracted for reuse: `getNumericCharset`, `parseTimeMinutes`.
 5. Do not rebuild board rows each update cycle; only update flap targets and physical lists.
 6. The library (`js/flapemu.js`) must stay product-shell agnostic — no chrome, no URL parsing, no meta rendering.
 7. Consumers own domain logic (sort, filter) before JSON creation. All generic helpers are in `board-pipeline.js`.
+8. `timetable/demo.json` is the only source of truth for demo data — there is no CSV generator. Edit it directly, keep `schema_version: 3`, and verify it with `validateBoardConfig` before committing.
 
 ---
 

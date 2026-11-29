@@ -48,6 +48,10 @@ mounting. It returns `{ valid, errors }` and does not throw for malformed
 input. `normalizeBoardConfig` remains available for compatibility and fills
 missing top-level fields.
 
+`main.js` is a demo shell: it calls `normalizeBoardConfig` but deliberately does
+not call `validateBoardConfig`. Hosts loading config from an untrusted source
+should validate it and surface `errors` themselves before mounting.
+
 #### Validation details
 
 `validateBoardConfig` checks:
@@ -123,6 +127,10 @@ Using `file:///` to open the files will not work because CORS policy. Use the pr
 * **Port**: `8086`
 * **URL**: `http://localhost:8086/board.html?t=demo`
 * **Mechanism**: Sends `Cache-Control: no-cache, no-store, must-revalidate` headers for all files.
+
+`timetable/demo.json` is the only source of truth for demo data; there is no CSV
+generator. Edit it directly, keep `schema_version: 3`, and validate it before
+committing.
 
 Open follow-up work is tracked in [Roadmap.md](Roadmap.md).
 
