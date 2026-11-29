@@ -6,17 +6,17 @@ function test_selectDisplayRows_ExportsCorrectFunctionName() {
 }
 
 function test_selectDisplayRows_returnsEmptyForEmptyData() {
-	const result = selectDisplayRows([], 5, 'depart_time', new Date());
+	const result = selectDisplayRows([], 5, { timeField: 'depart_time' }, new Date());
 	assert.deepEqual(result, []);
 }
 
 function test_selectDisplayRows_returnsEmptyForNullData() {
-	const result = selectDisplayRows(null, 5, 'depart_time', new Date());
+	const result = selectDisplayRows(null, 5, { timeField: 'depart_time' }, new Date());
 	assert.deepEqual(result, []);
 }
 
 function test_selectDisplayRows_returnsEmptyForNonPositiveRowCount() {
-	const result = selectDisplayRows([{ depart_time: '10:00' }], 0, 'depart_time', new Date());
+	const result = selectDisplayRows([{ depart_time: '10:00' }], 0, { timeField: 'depart_time' }, new Date());
 	assert.deepEqual(result, []);
 }
 
@@ -71,13 +71,13 @@ function test_selectDisplayRows_staticTakesLeadingRows() {
 	assert.equal(result[1].depart_time, '10:00');
 }
 
-function test_selectDisplayRows_acceptsLegacyTimeFieldString() {
+function test_selectDisplayRows_defaultsToDepartTimeField() {
 	const data = [
 		{ depart_time: '09:00' },
 		{ depart_time: '11:00' },
 	];
 	const now = new Date('2025-01-01T10:00:00');
-	const result = selectDisplayRows(data, 1, 'depart_time', now);
+	const result = selectDisplayRows(data, 1, {}, now);
 	assert.equal(result[0].depart_time, '11:00');
 }
 
@@ -89,6 +89,6 @@ test_selectDisplayRows_selectsRowsAfterCurrentTime();
 test_selectDisplayRows_wrapsAroundWhenEndReached();
 test_selectDisplayRows_startsWithFirstEntryWhenNoneMatch();
 test_selectDisplayRows_staticTakesLeadingRows();
-test_selectDisplayRows_acceptsLegacyTimeFieldString();
+test_selectDisplayRows_defaultsToDepartTimeField();
 
 console.log('step1-rename tests passed');
