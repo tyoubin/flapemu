@@ -28,7 +28,7 @@ config.js → utils.js → record-transform.js → RowGroup.js
 
 ### 1. Public Entry (`js/flapemu.js`)
 Single export: `mountBoard(el, config)`. The board library entry point.
-- Accepts a normalized v3 config object `{ columns, presets, rows, ui }`
+- Accepts a v3 config object `{ columns, presets, rows, ui }` and normalizes missing top-level fields
 - Creates DOM (header row, rows container) inside `el`
 - Calculates dynamic column widths
 - Instantiates `RowGroup` instances
@@ -42,8 +42,7 @@ Thin consumers of the library:
 - Fetch JSON from a URL or hardcoded path
 - Normalize via pipeline (`prepareBoardData`)
 - Call `mountBoard()` on first load, `instance.updateBoard()` on refresh
-- Render top-bar from `json.meta.header` (product shell concern)
-- Handle auto-refresh, visibility, error overlays
+- Handle auto-refresh, visibility, error overlays; own all page chrome
 
 Only `?t=` is parsed by the demo shell for JSON selection. All other display parameters come from JSON `ui`.
 
@@ -60,6 +59,7 @@ No train/airport-specific field names hardcoded here.
 Canonical schema:
 - `BOARD_CONFIG_VERSION = 3`
 - `normalizeBoardConfig(raw)` — v3-only passthrough; returns `{ schema_version, columns, presets, rows, ui }`
+- `validateBoardConfig(raw)` — data-only validation; returns `{ valid, errors }` and never throws
 
 ### 5. Record Transforms (`js/record-transform.js`)
 Schema-driven transforms used by `RowGroup`:
@@ -76,7 +76,7 @@ Schema-driven transforms used by `RowGroup`:
 Hardcoded constants only — no URL parsing, no runtime profiles:
 - `makeBlankData()`, `FLAP_ANIMATION_FALLBACK_MS`, `LAYOUT_WIDTH_MULTIPLIER`, `LAYOUT_WIDTH_PADDING`, `WORD_CAPACITY_CONFIG`
 
-### 9. Misc (`js/board-schema.js`, `js/board-pipeline.js` exports)
+### 8. Misc (`js/board-schema.js`, `js/board-pipeline.js` exports)
 Tiny helpers extracted for reuse: `getNumericCharset`, `parseTimeMinutes`.
 
 ---
@@ -84,7 +84,7 @@ Tiny helpers extracted for reuse: `getNumericCharset`, `parseTimeMinutes`.
 ## Runtime Flow
 
 1. Product shell (`main.js`) reads `?t=` to select JSON source, fetches it.
-2. Pipeline normalizes JSON → `{ presets, rows, columns, ui }`.
+2. `normalizeBoardConfig` normalizes JSON → `{ presets, rows, columns, ui }`.
 3. First call: `mountBoard(el, config)` → creates DOM, RowGroups, cascades display.
 4. Subsequent calls (auto-refresh): `instance.updateBoard(presets, rows)` → updates physical lists, re-selects display window, cascades.
 5. Auto-refresh runs with overlap protection and pauses when tab is hidden.
@@ -106,7 +106,7 @@ Tiny helpers extracted for reuse: `getNumericCharset`, `parseTimeMinutes`.
 ## Cache Constraints
 
 * JSON (`timetable/*.json`) must remain network-only — never cache it.
-* If using a service worker, bump the cache name when shell assets change.
+* The library ships no service worker; consumers own any service worker and its cache invalidation.
 
 ## Editing Rules for Future AI Agents
 
