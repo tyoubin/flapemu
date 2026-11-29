@@ -6,8 +6,8 @@
   "types": "index.d.ts",
   "exports": {
     ".": {
-      "import": "./js/index.js",
-      "types": "./index.d.ts"
+      "types": "./index.d.ts",
+      "import": "./js/index.js"
     },
     "./style.css": "./style.css"
   },
