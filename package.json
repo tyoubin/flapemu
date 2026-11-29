@@ -33,6 +33,12 @@
   ],
   "scripts": {
     "test": "node --test tests/*.test.mjs",
-    "test:coverage": "node --test --experimental-test-coverage tests/*.test.mjs"
+    "test:coverage": "node --test --experimental-test-coverage tests/*.test.mjs",
+    "test:types": "tsc -p types/tsconfig.json",
+    "test:browser": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "typescript": "^7.0.2"
   }
 }
