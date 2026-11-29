@@ -27,7 +27,7 @@ async function fetchData() {
 		const board = document.getElementById('board');
 		const statusEl = document.getElementById('system-status');
 		if (board) board.classList.remove('board-error');
-		if (statusEl) statusEl.innerHTML = '';
+		if (statusEl) statusEl.replaceChildren();
 
 		const urlParams = getDataSource();
 		if (urlParams.invalidQuery) {
@@ -57,12 +57,26 @@ async function fetchData() {
 		if (board) board.classList.add('board-error');
 		const st = storedStatus;
 		if (statusEl) {
-			statusEl.innerHTML = `
-				<div class="status-text status-error">
-					<div class="status-main">${st && st.main ? st.main : 'ただいま調整中 / System Adjustment'}</div>
-					${st && st.description ? `<div class="status-description">${st.description}</div>` : '<div class="status-description">表示の更新を停止しています。アナウンスにご注意ください。<br>Display update paused. Please refer to announcements.</div>'}
-				</div>
-			`;
+			const statusText = document.createElement('div');
+			statusText.className = 'status-text status-error';
+
+			const main = document.createElement('div');
+			main.className = 'status-main';
+			main.textContent = (st && st.main) || 'ただいま調整中 / System Adjustment';
+
+			const description = document.createElement('div');
+			description.className = 'status-description';
+			if (st && st.description) {
+				description.textContent = st.description;
+			} else {
+				description.appendChild(document.createTextNode('表示の更新を停止しています。アナウンスにご注意ください。'));
+				description.appendChild(document.createElement('br'));
+				description.appendChild(document.createTextNode('Display update paused. Please refer to announcements.'));
+			}
+
+			statusText.appendChild(main);
+			statusText.appendChild(description);
+			statusEl.replaceChildren(statusText);
 		}
 	}
 }
