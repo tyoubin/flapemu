@@ -217,11 +217,7 @@ body {
     margin: 0;
 }
 
-/* --- Display Mode Specific Styles --- */
-/* Top bar visibility is controlled by JS (showTopBar mode profile) */
-body.mode-gate .top-bar {
-    display: none;
-}
+/* Display-mode chrome (e.g. top bar visibility) is owned by the host page. */
 
 /* =========================================
    5. FLAP UNIT VISUALS (Standard)
