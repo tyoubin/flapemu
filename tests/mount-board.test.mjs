@@ -72,6 +72,29 @@ function test_mountAndLifecycle() {
 	console.log('mountBoard lifecycle tests passed');
 }
 
+function test_updateBoardRecomputesDynamicWidths() {
+	const container = new MockElement();
+	const config = {
+		columns: [
+			{ key: 'dest', kind: 'word', sourceField: 'destination', presetKey: 'dests', widthVar: '--col-dest-width', minChars: 4 }
+		],
+		presets: { dests: [{ main: '東京' }] },
+		rows: [{ destination: { main: '東京' } }],
+		ui: { rows: 1 }
+	};
+
+	const instance = mountBoard(container, config);
+	const initialWidth = parseInt(container.style['--col-dest-width'], 10);
+	instance.updateBoard(
+		{ dests: [{ main: 'ローカル' }] },
+		[{ destination: { main: 'Narita Airport Terminal 1' } }]
+	);
+	const updatedWidth = parseInt(container.style['--col-dest-width'], 10);
+	assert.ok(updatedWidth > initialWidth, `expected wider column after update, got ${initialWidth} -> ${updatedWidth}`);
+	instance.destroyBoard();
+	console.log('updateBoard recalculates dynamic column widths');
+}
+
 function test_errorGuards() {
 	const container = new MockElement();
 	const validConfig = { columns: [{ key: 't', kind: 'time', sourceField: 't' }], ui: { rows: 2 } };
@@ -109,5 +132,6 @@ function test_cssCustomProperties() {
 }
 
 test_mountAndLifecycle();
+test_updateBoardRecomputesDynamicWidths();
 test_errorGuards();
 test_cssCustomProperties();

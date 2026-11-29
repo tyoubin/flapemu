@@ -122,19 +122,25 @@ export function mountBoard(el, config) {
 	el.appendChild(rowsContainer);
 
 	const dynamicWidthColumns = visibleColumns.filter(col => col.kind === 'word' && col.widthVar);
-	dynamicWidthColumns.forEach((column) => {
-		const fullList = [...(presets[column.presetKey] || []), ...extractFieldWords(rows, column.sourceField)];
-		if (fullList.length === 0) return;
-		let maxLen = 0;
-		fullList.forEach(item => {
-			const len = calculateVisualLength(item.main);
-			if (len > maxLen) maxLen = len;
+
+	function updateDynamicWidths(nextPresets, nextRows) {
+		const safePresets = nextPresets || {};
+		dynamicWidthColumns.forEach((column) => {
+			const fullList = [...(safePresets[column.presetKey] || []), ...extractFieldWords(nextRows, column.sourceField)];
+			if (fullList.length === 0) return;
+			let maxLen = 0;
+			fullList.forEach(item => {
+				const len = calculateVisualLength(item.main);
+				if (len > maxLen) maxLen = len;
+			});
+			const minChars = column.minChars || 4;
+			if (maxLen < minChars) maxLen = minChars;
+			const pixelWidth = Math.ceil((maxLen * LAYOUT_WIDTH_MULTIPLIER) + LAYOUT_WIDTH_PADDING);
+			el.style.setProperty(column.widthVar, `${pixelWidth}px`);
 		});
-		const minChars = column.minChars || 4;
-		if (maxLen < minChars) maxLen = minChars;
-		const pixelWidth = Math.ceil((maxLen * LAYOUT_WIDTH_MULTIPLIER) + LAYOUT_WIDTH_PADDING);
-		el.style.setProperty(column.widthVar, `${pixelWidth}px`);
-	});
+	}
+
+	updateDynamicWidths(presets, rows);
 
 	const groups = [];
 	for (let i = 0; i < rowCount; i++) {
@@ -159,6 +165,7 @@ export function mountBoard(el, config) {
 	return {
 		updateBoard(newPresets, newRows) {
 			groups.forEach(g => g.updatePhysicalLists(newPresets, newRows));
+			updateDynamicWidths(newPresets, newRows);
 			const selected = selectDisplayRows(newRows, rowCount, windowOpts, new Date());
 			return cascadeUpdate(selected);
 		},
