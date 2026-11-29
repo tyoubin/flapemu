@@ -4,6 +4,22 @@ import { LAYOUT_WIDTH_MULTIPLIER, LAYOUT_WIDTH_PADDING, makeBlankData } from './
 import { RowGroup } from './RowGroup.js';
 import { normalizeBoardConfig } from './data-normalize.js';
 
+const CSS_CUSTOM_PROPERTIES = [
+	'--flap-speed',
+	'--col-gap',
+	'--row-gap',
+	'--char-font',
+	'--local-font',
+	'--en-font',
+	'--char-width',
+	'--char-height',
+	'--board-font-family',
+	'--board-radius',
+	'--board-border-color',
+	'--board-bg',
+	'--board-header-font-family'
+];
+
 function columnLayoutStyle(col) {
 	if (col.inlineStyle) return col.inlineStyle;
 	if (col.kind === 'time') {
@@ -173,6 +189,8 @@ export function mountBoard(el, config) {
 			groups.length = 0;
 			el.innerHTML = '';
 			el.classList.remove(`mode-${displayMode}`);
+			CSS_CUSTOM_PROPERTIES.forEach(prop => el.style.removeProperty(prop));
+			dynamicWidthColumns.forEach(column => el.style.removeProperty(column.widthVar));
 		}
 	};
 }

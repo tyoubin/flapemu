@@ -9,7 +9,8 @@ class MockElement {
 			remove: (c) => { this.className = this.className.replace(c, ''); }
 		};
 		this.style = {
-			setProperty: (k, v) => { this.style[k] = v; }
+			setProperty: (k, v) => { this.style[k] = v; },
+			removeProperty: (k) => { delete this.style[k]; }
 		};
 		this.children = [];
 		this.innerHTML = '';
@@ -92,6 +93,7 @@ function test_updateBoardRecomputesDynamicWidths() {
 	const updatedWidth = parseInt(container.style['--col-dest-width'], 10);
 	assert.ok(updatedWidth > initialWidth, `expected wider column after update, got ${initialWidth} -> ${updatedWidth}`);
 	instance.destroyBoard();
+	assert.equal(container.style['--col-dest-width'], undefined);
 	console.log('updateBoard recalculates dynamic column widths');
 }
 
@@ -128,6 +130,11 @@ function test_cssCustomProperties() {
 	assert.equal(container.style['--board-bg'], '#000');
 	assert.equal(container.style['--board-header-font-family'], 'sans-serif');
 	instance.destroyBoard();
+	assert.equal(container.style['--board-font-family'], undefined);
+	assert.equal(container.style['--board-radius'], undefined);
+	assert.equal(container.style['--board-border-color'], undefined);
+	assert.equal(container.style['--board-bg'], undefined);
+	assert.equal(container.style['--board-header-font-family'], undefined);
 	console.log('mountBoard CSS custom properties passed');
 }
 
