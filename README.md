@@ -98,6 +98,7 @@ styles.
 ├── style.css           # Global styles
 ├── tests/              # Node-based compatibility + lifecycle tests
 ├── timetable/          # JSON Data directory
+├── Roadmap.md          # Open follow-up work
 └── README.md           # User facing documentation
 ```
 
@@ -122,6 +123,8 @@ Using `file:///` to open the files will not work because CORS policy. Use the pr
 * **Port**: `8086`
 * **URL**: `http://localhost:8086/board.html?t=demo`
 * **Mechanism**: Sends `Cache-Control: no-cache, no-store, must-revalidate` headers for all files.
+
+Open follow-up work is tracked in [Roadmap.md](Roadmap.md).
 
 ## Deployment & Production
 
