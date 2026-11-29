@@ -17,7 +17,7 @@ import 'flapemu/style.css';
 const board = document.getElementById('board');
 const config = {
   columns: [
-    { key: 'time', kind: 'time', cssClass: 'col-time', header: { main: '時刻', alt: 'Time' } },
+    { key: 'time', kind: 'time', sourceField: 'depart_time', cssClass: 'col-time', header: { main: '時刻', alt: 'Time' } },
     { key: 'destination', kind: 'word', cssClass: 'col-dest', presetKey: 'dests', sourceField: 'destination', header: { main: '行先', alt: 'Destination' }, widthVar: '--col-dest-width' }
   ],
   presets: {
@@ -91,13 +91,6 @@ styles.
 │   ├── data-normalize.js # Schema compatibility + normalization
 │   ├── index.js        # Public package entry point
 │   ├── flapemu.js      # Board runtime (mountBoard)
-│   ├── FlapUnit.js     # Flap animation classes
-│   ├── record-transform.js # Column target/data transforms
-│   ├── RowGroup.js     # Row management class
-│   ├── utils.js        # Helper functions
-│   ├── config.js       # Board constants
-│   ├── data-logic.js   # Physical list logic
-│   ├── data-normalize.js # Schema compatibility + normalization
 │   ├── FlapUnit.js     # Flap animation classes
 │   ├── record-transform.js # Column target/data transforms
 │   ├── RowGroup.js     # Row management class
