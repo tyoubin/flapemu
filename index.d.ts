@@ -54,6 +54,7 @@ export interface UiConfig {
   fontFamily?: string;
   borderRadius?: string;
   borderColor?: string;
+  boardBg?: string;
   headerFontFamily?: string;
 }
 
