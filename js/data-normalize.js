@@ -110,6 +110,12 @@ export function validateBoardConfig(raw) {
 			if (column.widthVar !== undefined && (typeof column.widthVar !== 'string' || !/^--[A-Za-z0-9-_]+$/.test(column.widthVar))) {
 				errors.push(`${path}.widthVar must be a CSS custom property name`);
 			}
+			if (column.cssClass !== undefined && (typeof column.cssClass !== 'string' || (column.cssClass !== '' && !/^[A-Za-z0-9-_]+(\s+[A-Za-z0-9-_]+)*$/.test(column.cssClass)))) {
+				errors.push(`${path}.cssClass must be a string of CSS class names`);
+			}
+			if (column.inlineStyle !== undefined && (typeof column.inlineStyle !== 'string' || /url\s*\(|expression\s*\(|javascript:|-moz-binding|behavior\s*:|<|>/i.test(column.inlineStyle))) {
+				errors.push(`${path}.inlineStyle contains disallowed content`);
+			}
 		});
 	}
 

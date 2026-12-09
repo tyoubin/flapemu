@@ -65,7 +65,7 @@ should validate it and surface `errors` themselves before mounting.
 
 `validateBoardConfig` checks:
 
-- **Columns:** each must be an object with a non-empty `key` (unique), a valid `kind` (`chars`, `time`, `word`), and a non-empty `sourceField`. For `chars` columns, `unitCount` must be a positive integer and `charset` a non-empty string.
+- **Columns:** each must be an object with a non-empty `key` (unique), a valid `kind` (`chars`, `time`, `word`), and a non-empty `sourceField`. For `chars` columns, `unitCount` must be a positive integer and `charset` a non-empty string. `cssClass`, when present, must be whitespace-separated class names, and `inlineStyle` must not contain `url(...)`, `expression(...)`, `javascript:` or markup characters, since both are applied to the DOM as-is.
 - **Presets:** each preset key must be an array of objects; `main`/`alt`/`color`/`textColor`, when present, must be strings. Invalid item shapes are reported.
 - **Rows:** each row must be an object.
 - **Cross-field references:** `column.presetKey` must reference an existing key in `presets` (also when `presets` is absent entirely). `ui.hiddenColumns` must reference existing column keys. `column.widthVar`, when present, must be a CSS custom property name (e.g. `--col-width`).

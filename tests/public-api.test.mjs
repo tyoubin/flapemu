@@ -94,6 +94,19 @@ describe('validateBoardConfig', () => {
 		assert.ok(errors.some(e => e.includes('ui.window.timeField must be a non-empty string')));
 	});
 
+	it('rejects dangerous cssClass and inlineStyle values', () => {
+		const errors = validateBoardConfig({
+			columns: [
+				{ key: 'a', kind: 'word', sourceField: 'x', cssClass: 'ok col-a' },
+				{ key: 'b', kind: 'word', sourceField: 'y', cssClass: 'bad;injected' },
+				{ key: 'c', kind: 'word', sourceField: 'z', inlineStyle: 'background:url(https://example.invalid/x)' }
+			]
+		}).errors;
+		assert.ok(errors.some(e => e.includes('columns[1].cssClass must be a string of CSS class names')));
+		assert.ok(errors.some(e => e.includes('columns[2].inlineStyle contains disallowed content')));
+		assert.ok(!errors.some(e => e.includes('columns[0]')));
+	});
+
 	it('reports preset shapes and cross-field references', () => {
 		const errors = validateBoardConfig({
 			columns: [{ key: 'x', kind: 'word', sourceField: 'dest', presetKey: 'missing' }],
