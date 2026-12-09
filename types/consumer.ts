@@ -21,6 +21,7 @@ const chars: CharsColumnConfig = {
 const invalidChars: CharsColumnConfig = { key: 'bad', kind: 'chars', sourceField: 'x' };
 
 const config: BoardConfig = {
+  schema_version: 3,
   columns: [chars],
   presets: {},
   rows: [],

@@ -34,7 +34,7 @@ export interface WordColumnConfig extends BaseColumnConfig {
   flexGrow?: number;
   minChars?: number;
   colorFields?: { background?: string; text?: string };
-  textAlign?: string;
+  textAlign?: 'left' | 'center';
   fullWidth?: boolean;
 }
 
@@ -77,7 +77,7 @@ export interface BoardRow {
 }
 
 export interface BoardConfig {
-  schema_version?: number;
+  schema_version?: 3;
   columns: ColumnConfig[];
   presets?: Record<string, PresetItem[]>;
   rows?: BoardRow[];
@@ -85,7 +85,7 @@ export interface BoardConfig {
 }
 
 export interface BoardInstance {
-  updateBoard(presets: Record<string, PresetItem[]>, rows: BoardRow[]): Promise<void>;
+  updateBoard(presets?: Record<string, PresetItem[]>, rows?: BoardRow[]): Promise<void>;
   destroyBoard(): void;
 }
 
