@@ -47,7 +47,7 @@ export class RowGroup {
 			const separator = new CharFlap(parent, sep, 1, this.fallbackMs, this.animationMs, this.unitIndex++);
 			separator.setTarget(sep);
 			units.push(separator);
-			units.push(new CharFlap(parent, nums, column.unitCapacity));
+			units.push(new CharFlap(parent, nums, column.unitCapacity, this.fallbackMs, this.animationMs, this.unitIndex++));
 			units.push(new CharFlap(parent, nums, column.unitCapacity, this.fallbackMs, this.animationMs, this.unitIndex++));
 			return { kind: 'chars', units };
 		}
