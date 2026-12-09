@@ -39,8 +39,6 @@ export class FlapUnit {
 	}
 
 	renderTo(container, data) {
-		container.innerHTML = '';
-
 		const blankColor = this.blankCardColor();
 		if (data.color && data.color !== blankColor) {
 			container.style.backgroundColor = data.color;
@@ -61,23 +59,38 @@ export class FlapUnit {
 		}
 
 		if (this.type === 'char') {
+			container.innerHTML = '';
 			container.textContent = data;
 		} else {
-			const mainDiv = document.createElement('div');
-			mainDiv.className = 'main-text';
-			mainDiv.textContent = data.main;
-
-			const altDiv = document.createElement('div');
-			altDiv.className = 'alt-text';
-			altDiv.textContent = data.alt;
+			// Reuse the persistent main/alt nodes instead of rebuilding them
+			// on every animation step (four containers per step per unit).
+			let mainDiv = container.querySelector('.main-text');
+			let altDiv = container.querySelector('.alt-text');
+			if (!mainDiv || !altDiv) {
+				container.innerHTML = '';
+				mainDiv = document.createElement('div');
+				mainDiv.className = 'main-text';
+				altDiv = document.createElement('div');
+				altDiv.className = 'alt-text';
+				container.appendChild(mainDiv);
+				container.appendChild(altDiv);
+			}
+			mainDiv.textContent = data.main ?? '';
+			altDiv.textContent = data.alt ?? '';
 
 			if (data.textColor) {
 				altDiv.style.color = data.textColor;
-				if (data.textColor === "#000000") altDiv.style.opacity = "0.7";
+				altDiv.style.opacity = (data.textColor === "#000000" || data.textColor === "#000") ? "0.7" : "";
+			} else {
+				altDiv.style.color = "";
+				altDiv.style.opacity = "";
 			}
 
-			container.appendChild(mainDiv);
-			container.appendChild(altDiv);
+			const leftAligned = this.type === 'word' && this.textAlign === 'left';
+			mainDiv.style.justifyContent = leftAligned ? 'flex-start' : '';
+			mainDiv.style.paddingLeft = leftAligned ? '15px' : '';
+			altDiv.style.justifyContent = leftAligned ? 'flex-start' : '';
+			altDiv.style.paddingLeft = leftAligned ? '15px' : '';
 		}
 	}
 
@@ -253,18 +266,8 @@ export class WordFlap extends FlapUnit {
 	}
 
 	updateList(presetList, actualList, capacity) {
-		mergeIntoPhysicalList(this.physicalList, presetList, actualList, capacity, this.blankData);
+		const protectedIndices = new Set([this.pointer, this.targetPointer]);
+		mergeIntoPhysicalList(this.physicalList, presetList, actualList, capacity, this.blankData, protectedIndices);
 		this.rebuildWordIndexMap();
-	}
-
-	renderTo(container, data) {
-		super.renderTo(container, data);
-		if (this.type === 'word' && this.textAlign === 'left') {
-			const items = container.querySelectorAll('.main-text, .alt-text');
-			items.forEach(el => {
-				el.style.justifyContent = 'flex-start';
-				el.style.paddingLeft = '15px';
-			});
-		}
 	}
 }

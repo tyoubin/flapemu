@@ -111,9 +111,9 @@ export class RowGroup {
 		});
 	}
 
-	updatePhysicalLists(presets, scheduleData) {
+	updatePhysicalLists(presets, scheduleData, actualByField = null) {
 		const safePresets = presets || {};
-		const actualByField = buildActualWordMap(this.columns, scheduleData);
+		const actualMap = actualByField || buildActualWordMap(this.columns, scheduleData);
 
 		this.columns.forEach((column) => {
 			if (column.kind !== 'word') return;
@@ -121,7 +121,7 @@ export class RowGroup {
 			if (!controller) return;
 
 			const presetList = safePresets[column.presetKey];
-			const actualList = actualByField[column.sourceField] || [];
+			const actualList = actualMap[column.sourceField] || [];
 			controller.unit.updateList(presetList, actualList, getCap(presetList, actualList));
 		});
 	}

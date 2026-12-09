@@ -79,6 +79,17 @@ describe('physical card identity', () => {
 		assert.ok(variants.some(c => c.color === '#ff0000'));
 	});
 
+	it('evicts stale cards when full, respecting protected indices', () => {
+		const full = () => createPhysicalList([{ main: 'A' }, { main: 'B' }], [], 3);
+		const list1 = full();
+		mergeIntoPhysicalList(list1, [{ main: 'C' }], [], 3);
+		assert.deepEqual(list1.map(c => c.main), [' ', 'A', 'C']);
+
+		const list2 = full();
+		mergeIntoPhysicalList(list2, [{ main: 'C' }], [], 3, undefined, new Set([2]));
+		assert.deepEqual(list2.map(c => c.main), [' ', 'C', 'B']);
+	});
+
 	it('counts color variants in capacity and tolerates malformed items', () => {
 		const cap = getCap([{ main: 'A', color: '#111' }, null, { main: 1 }], [{ main: 'A', color: '#222' }]);
 		// 2 unique cards + 15 blank buffer, clamped to minimum 40.

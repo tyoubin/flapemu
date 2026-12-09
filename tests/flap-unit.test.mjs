@@ -88,6 +88,29 @@ describe('FlapUnit animation stepping', () => {
 		assert.equal(unit.isAnimating, false);
 	});
 
+	it('reuses main/alt nodes across steps and resets inline styles', () => {
+		const parent = new MockElement();
+		const unit = new WordFlap(
+			parent,
+			[{ main: 'A', alt: 'a', textColor: '#000000' }],
+			[{ main: 'B', alt: 'b' }],
+			40, undefined, 'center', 1000, 150, 0
+		);
+		const mainNode = unit.topContent.querySelector('.main-text');
+		const altNode = unit.topContent.querySelector('.alt-text');
+
+		unit.setTarget({ main: 'B', alt: 'b' });
+		assert.equal(unit.topContent.querySelector('.main-text'), mainNode);
+		assert.equal(mainNode.textContent, 'A');
+		assert.equal(altNode.style.opacity, '0.7');
+
+		unit.backFlap.dispatch('animationend', { animationName: 'flip-down-back' });
+		flushAnimationFrames();
+		assert.equal(mainNode.textContent, 'B');
+		assert.equal(altNode.style.opacity, '');
+		unit.dispose();
+	});
+
 	it('dispose() stops a mid-flight flap and ignores late events', () => {
 		const parent = new MockElement();
 		const unit = new WordFlap(

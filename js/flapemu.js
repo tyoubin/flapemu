@@ -2,6 +2,7 @@ import { selectDisplayRows, extractFieldWords } from './board-pipeline.js';
 import { sleep, calculateVisualLength } from './utils.js';
 import { DEFAULT_FLAP_ANIMATION_MS, LAYOUT_WIDTH_MULTIPLIER, LAYOUT_BASE_FONT_PX, LAYOUT_WIDTH_PADDING, flapFallbackMs, makeBlankData } from './config.js';
 import { RowGroup } from './RowGroup.js';
+import { buildActualWordMap } from './record-transform.js';
 import { normalizeBoardConfig, validateBoardConfig } from './data-normalize.js';
 
 const CSS_CUSTOM_PROPERTIES = [
@@ -210,7 +211,10 @@ export function mountBoard(el, config) {
 				throw new Error('updateBoard() called on a destroyed board');
 			}
 			const generation = ++cascadeGeneration;
-			groups.forEach(g => g.updatePhysicalLists(newPresets, newRows));
+			// Every row group owns an identical spool, so the actual-word map
+			// is built once here instead of once per group.
+			const actualByField = buildActualWordMap(visibleColumns, newRows);
+			groups.forEach(g => g.updatePhysicalLists(newPresets, newRows, actualByField));
 			updateDynamicWidths(newPresets, newRows);
 			const selected = selectDisplayRows(newRows, rowCount, windowOpts, new Date());
 			return cascadeUpdate(selected, generation);

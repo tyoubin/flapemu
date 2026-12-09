@@ -64,9 +64,20 @@ export function createPhysicalList(presetList, actualList, capacity, blankData) 
  * Merge Into Physical List
  * Updates an existing list with new items, using available blank slots
  */
-export function mergeIntoPhysicalList(currentList, presetList, actualList, capacity, blankData) {
+export function mergeIntoPhysicalList(currentList, presetList, actualList, capacity, blankData, protectedIndices = new Set()) {
 	const BLANK = blankData || makeBlankData(DEFAULT_BLANK_COLOR, DEFAULT_BLANK_TEXT_COLOR);
 	const existingKeys = new Set(currentList.map(i => physicalCardKey(i)));
+	// Cards in the incoming data are never eviction candidates; when the
+	// spool is full a new card replaces the last stale card instead of
+	// being silently dropped (which would strand long-running boards on
+	// blank for newly appearing destinations).
+	const incomingKeys = new Set();
+	[presetList, actualList].forEach((source) => {
+		if (!Array.isArray(source)) return;
+		source.forEach((item) => {
+			if (isCardItem(item)) incomingKeys.add(physicalCardKey(normalizeCard(item, BLANK)));
+		});
+	});
 
 	const tryAddItem = (item) => {
 		if (!isCardItem(item)) return;
@@ -82,6 +93,16 @@ export function mergeIntoPhysicalList(currentList, presetList, actualList, capac
 		} else if (currentList.length < capacity) {
 			currentList.push(card);
 			existingKeys.add(key);
+		} else {
+			for (let idx = currentList.length - 1; idx > 0; idx--) {
+				if (protectedIndices.has(idx)) continue;
+				const oldKey = physicalCardKey(currentList[idx]);
+				if (incomingKeys.has(oldKey)) continue;
+				existingKeys.delete(oldKey);
+				currentList[idx] = card;
+				existingKeys.add(key);
+				break;
+			}
 		}
 	};
 
