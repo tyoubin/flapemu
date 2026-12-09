@@ -3,6 +3,7 @@ import { mountBoard, normalizeBoardConfig } from './js/index.js';
 const DEFAULT_REFRESH_MS = 30000;
 const MIN_REFRESH_MS = 5000;
 const MAX_REFRESH_MS = 300000;
+const FETCH_TIMEOUT_MS = 10000;
 
 let boardInstance = null;
 let isFetchRunning = false;
@@ -26,29 +27,41 @@ async function fetchData() {
 	try {
 		const board = document.getElementById('board');
 		const statusEl = document.getElementById('system-status');
-		if (board) board.classList.remove('board-error');
-		if (statusEl) statusEl.replaceChildren();
 
 		const urlParams = getDataSource();
 		if (urlParams.invalidQuery) {
 			throw new Error("Invalid timetable query parameter 't'.");
 		}
 		console.log(`[System] Fetching ${urlParams.dataSource}...`);
-		const response = await fetch(urlParams.dataSource, { cache: "no-store" });
-		if (!response.ok) throw new Error("API Network response was not ok");
-		const json = await response.json();
+		const controller = new AbortController();
+		const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+		let json;
+		try {
+			const response = await fetch(urlParams.dataSource, { cache: "no-store", signal: controller.signal });
+			if (!response.ok) throw new Error("API Network response was not ok");
+			json = await response.json();
+		} finally {
+			clearTimeout(timeoutId);
+		}
 
 		const config = normalizeBoardConfig(json);
 		storedStatus = (config.ui && config.ui.errorMessage) || null;
+		const previousRefreshMs = refreshIntervalMs;
 		refreshIntervalMs = clampRefreshMs(config.ui && config.ui.refreshMs);
 
 		if (!boardInstance) {
 			console.log("[System] Initializing Board...");
 			boardInstance = mountBoard(board, config);
 		} else {
-			if (config.rows && config.rows.length > 0) {
-				boardInstance.updateBoard(config.presets, config.rows);
-			}
+			boardInstance.updateBoard(config.presets, config.rows);
+		}
+
+		// Only clear the error state once fresh data is actually on screen,
+		// so a slow failing refresh does not flicker the overlay away.
+		if (board) board.classList.remove('board-error');
+		if (statusEl) statusEl.replaceChildren();
+		if (refreshIntervalMs !== previousRefreshMs && refreshTimerId !== null) {
+			startAutoRefresh();
 		}
 	} catch (e) {
 		console.error("Error fetching data:", e);
