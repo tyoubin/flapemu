@@ -36,6 +36,14 @@ test('flaps use shared perspective and lightweight resting layers', async ({ pag
   expect(details.willChange).toBe('auto');
 });
 
+test('reduced-motion media collapses flap speed', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/board.html?t=demo');
+  await expect(page.locator('#board .flap-unit').first()).toBeVisible();
+  const speed = await page.evaluate(() => getComputedStyle(document.querySelector('#board .flap-unit')!).getPropertyValue('--flap-speed').trim());
+  expect(speed).toBe('0.01s');
+});
+
 test('a first-load failure shows the fallback error overlay', async ({ page }) => {
   await page.goto('/board.html?t=__nonexistent__');
 

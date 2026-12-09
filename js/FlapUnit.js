@@ -21,6 +21,9 @@ export class FlapUnit {
 		this._disposed = false;
 		this._fallbackTimeout = null;
 		this._finishHandler = null;
+		this.reducedMotion = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+			? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+			: false;
 
 		this.element.innerHTML = `
             <div class="top"><div class="card-content"></div></div><div class="bottom"><div class="card-content"></div></div>
@@ -186,7 +189,7 @@ export class FlapUnit {
 		// Long traversals ratchet quickly, then slow down near the target.
 		// The board still rotates in one direction only, like real hardware.
 		const remaining = (this.targetPointer - this.pointer + this.physicalList.length) % this.physicalList.length;
-		if (remaining > 8) {
+		if (remaining > 8 && !this.reducedMotion) {
 			const fastMs = Math.max(40, this.animationMs * 0.35);
 			this.element.style.setProperty('--flap-speed', `${fastMs / 1000}s`);
 		}

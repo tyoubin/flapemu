@@ -325,6 +325,15 @@
     pointer-events: none;
 }
 
+/* Reduced motion: collapse flip duration so traversals settle almost
+   instantly instead of sweeping through the whole spool. The JS fast
+   ratchet is also disabled under this media query (see FlapUnit). */
+@media (prefers-reduced-motion: reduce) {
+    .flap-unit {
+        --flap-speed: 0.01s;
+    }
+}
+
 /* --- Physical Thickness Simulation --- */
 /* 
    When flipping, a "thickness layer" is observable in the center of the container.
