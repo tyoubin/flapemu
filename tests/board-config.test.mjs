@@ -44,6 +44,12 @@ describe('normalizeBoardConfig', () => {
 		assert.deepEqual(normalizeBoardConfig({ schema_version: 3, columns: [], presets: null, rows: [] }).presets, {});
 	});
 
+	it('treats array presets/ui as missing instead of passing them through', () => {
+		const output = normalizeBoardConfig({ schema_version: 3, columns: [], presets: [], rows: [], ui: [] });
+		assert.deepEqual(output.presets, {});
+		assert.deepEqual(output.ui, {});
+	});
+
 	it('preserves ui values as-is', () => {
 		const r = normalizeBoardConfig({ schema_version: 3, columns: [], rows: [], ui: { mode: 'gate', rows: 4, cascadeMs: 500 } });
 		assert.equal(r.ui.mode, 'gate');

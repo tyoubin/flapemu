@@ -62,6 +62,38 @@ describe('validateBoardConfig', () => {
 		}), { valid: true, errors: [] });
 	});
 
+	it('rejects dangling presetKey references even when presets is absent', () => {
+		const errors = validateBoardConfig({
+			columns: [{ key: 'x', kind: 'word', sourceField: 'dest', presetKey: 'missing' }]
+		}).errors;
+		assert.ok(errors.some(e => e.includes('presetKey "missing" references non-existent preset')));
+	});
+
+	it('rejects non-string preset fields and non-object rows', () => {
+		const errors = validateBoardConfig({
+			columns: [],
+			presets: { dests: [{ main: 123, alt: null }] },
+			rows: [null, 'x']
+		}).errors;
+		assert.ok(errors.some(e => e.includes('presets.dests[0].main must be a string')));
+		assert.ok(errors.some(e => e.includes('presets.dests[0].alt must be a string')));
+		assert.ok(errors.some(e => e.includes('rows[0] must be an object')));
+		assert.ok(errors.some(e => e.includes('rows[1] must be an object')));
+	});
+
+	it('rejects invalid ui timing, mode, window, and widthVar values', () => {
+		const errors = validateBoardConfig({
+			columns: [{ key: 'x', kind: 'word', sourceField: 'dest', widthVar: 'not-a-var' }],
+			ui: { cascadeMs: -1, flapAnimationMs: 0, refreshMs: 'soon', mode: 'two words', window: { timeField: '' } }
+		}).errors;
+		assert.ok(errors.some(e => e.includes('widthVar must be a CSS custom property name')));
+		assert.ok(errors.some(e => e.includes('ui.cascadeMs must be a non-negative finite number')));
+		assert.ok(errors.some(e => e.includes('ui.flapAnimationMs must be a positive finite number')));
+		assert.ok(errors.some(e => e.includes('ui.refreshMs must be a positive finite number')));
+		assert.ok(errors.some(e => e.includes('ui.mode must be a non-empty string without whitespace')));
+		assert.ok(errors.some(e => e.includes('ui.window.timeField must be a non-empty string')));
+	});
+
 	it('reports preset shapes and cross-field references', () => {
 		const errors = validateBoardConfig({
 			columns: [{ key: 'x', kind: 'word', sourceField: 'dest', presetKey: 'missing' }],

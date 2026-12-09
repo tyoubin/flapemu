@@ -10,9 +10,9 @@ export function normalizeBoardConfig(raw) {
 	return {
 		schema_version: BOARD_CONFIG_VERSION,
 		columns: Array.isArray(raw.columns) ? raw.columns : [],
-		presets: (raw.presets && typeof raw.presets === 'object') ? raw.presets : {},
+		presets: (raw.presets && typeof raw.presets === 'object' && !Array.isArray(raw.presets)) ? raw.presets : {},
 		rows: Array.isArray(raw.rows) ? raw.rows : [],
-		ui: (raw.ui && typeof raw.ui === 'object') ? raw.ui : {}
+		ui: (raw.ui && typeof raw.ui === 'object' && !Array.isArray(raw.ui)) ? raw.ui : {}
 	};
 }
 
@@ -43,6 +43,19 @@ export function validateBoardConfig(raw) {
 					presetList.forEach((item, index) => {
 						if (!item || typeof item !== 'object' || Array.isArray(item)) {
 							errors.push(`presets.${presetKey}[${index}] must be an object`);
+							return;
+						}
+						if (item.main !== undefined && typeof item.main !== 'string') {
+							errors.push(`presets.${presetKey}[${index}].main must be a string`);
+						}
+						if (item.alt !== undefined && typeof item.alt !== 'string') {
+							errors.push(`presets.${presetKey}[${index}].alt must be a string`);
+						}
+						if (item.color !== undefined && typeof item.color !== 'string') {
+							errors.push(`presets.${presetKey}[${index}].color must be a string`);
+						}
+						if (item.textColor !== undefined && typeof item.textColor !== 'string') {
+							errors.push(`presets.${presetKey}[${index}].textColor must be a string`);
 						}
 					});
 				}
@@ -50,6 +63,11 @@ export function validateBoardConfig(raw) {
 		}
 	}
 	if (raw.rows !== undefined && !Array.isArray(raw.rows)) errors.push('rows must be an array');
+	if (Array.isArray(raw.rows)) {
+		raw.rows.forEach((row, index) => {
+			if (!row || typeof row !== 'object' || Array.isArray(row)) errors.push(`rows[${index}] must be an object`);
+		});
+	}
 	const ui = raw.ui;
 	if (ui !== undefined && (!ui || typeof ui !== 'object' || Array.isArray(ui))) errors.push('ui must be an object');
 	
@@ -82,15 +100,25 @@ export function validateBoardConfig(raw) {
 			if (column.presetKey !== undefined) {
 				if (typeof column.presetKey !== 'string' || !column.presetKey) {
 					errors.push(`${path}.presetKey must be a non-empty string`);
-				} else if (raw.presets && typeof raw.presets === 'object' && !Array.isArray(raw.presets) && !raw.presets[column.presetKey]) {
-					errors.push(`${path}.presetKey "${column.presetKey}" references non-existent preset`);
+				} else {
+					const presetsObj = (raw.presets && typeof raw.presets === 'object' && !Array.isArray(raw.presets)) ? raw.presets : null;
+					if (!presetsObj || !Object.prototype.hasOwnProperty.call(presetsObj, column.presetKey)) {
+						errors.push(`${path}.presetKey "${column.presetKey}" references non-existent preset`);
+					}
 				}
+			}
+			if (column.widthVar !== undefined && (typeof column.widthVar !== 'string' || !/^--[A-Za-z0-9-_]+$/.test(column.widthVar))) {
+				errors.push(`${path}.widthVar must be a CSS custom property name`);
 			}
 		});
 	}
 
 	if (ui && typeof ui === 'object' && !Array.isArray(ui)) {
 		if (ui.rows !== undefined && (!Number.isInteger(ui.rows) || ui.rows < 1)) errors.push('ui.rows must be a positive integer');
+		if (ui.mode !== undefined && (typeof ui.mode !== 'string' || !ui.mode || /\s/.test(ui.mode))) errors.push('ui.mode must be a non-empty string without whitespace');
+		if (ui.cascadeMs !== undefined && (!Number.isFinite(ui.cascadeMs) || ui.cascadeMs < 0)) errors.push('ui.cascadeMs must be a non-negative finite number');
+		if (ui.flapAnimationMs !== undefined && (!Number.isFinite(ui.flapAnimationMs) || ui.flapAnimationMs <= 0)) errors.push('ui.flapAnimationMs must be a positive finite number');
+		if (ui.refreshMs !== undefined && (!Number.isFinite(ui.refreshMs) || ui.refreshMs <= 0)) errors.push('ui.refreshMs must be a positive finite number');
 		if (ui.hiddenColumns !== undefined) {
 			if (!Array.isArray(ui.hiddenColumns) || ui.hiddenColumns.some(key => typeof key !== 'string')) {
 				errors.push('ui.hiddenColumns must be an array of strings');
@@ -104,6 +132,7 @@ export function validateBoardConfig(raw) {
 		}
 		if (ui.window !== undefined && (!ui.window || typeof ui.window !== 'object' || Array.isArray(ui.window))) errors.push('ui.window must be an object');
 		if (ui.window?.strategy !== undefined && !WINDOW_STRATEGIES.has(ui.window.strategy)) errors.push('ui.window.strategy must be nextByTime or static');
+		if (ui.window?.timeField !== undefined && (typeof ui.window.timeField !== 'string' || !ui.window.timeField)) errors.push('ui.window.timeField must be a non-empty string');
 	}
 	return { valid: errors.length === 0, errors };
 }

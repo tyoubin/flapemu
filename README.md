@@ -60,9 +60,10 @@ should validate it and surface `errors` themselves before mounting.
 `validateBoardConfig` checks:
 
 - **Columns:** each must be an object with a non-empty `key` (unique), a valid `kind` (`chars`, `time`, `word`), and a non-empty `sourceField`. For `chars` columns, `unitCount` must be a positive integer and `charset` a non-empty string.
-- **Presets:** each preset key must be an array of objects. Invalid item shapes are reported.
-- **Cross-field references:** `column.presetKey` must reference an existing key in `presets`. `ui.hiddenColumns` must reference existing column keys.
-- **UI:** `rows` must be a positive integer, `hiddenColumns` an array of strings, `window.strategy` must be `nextByTime` or `static`.
+- **Presets:** each preset key must be an array of objects; `main`/`alt`/`color`/`textColor`, when present, must be strings. Invalid item shapes are reported.
+- **Rows:** each row must be an object.
+- **Cross-field references:** `column.presetKey` must reference an existing key in `presets` (also when `presets` is absent entirely). `ui.hiddenColumns` must reference existing column keys. `column.widthVar`, when present, must be a CSS custom property name (e.g. `--col-width`).
+- **UI:** `rows` must be a positive integer, `hiddenColumns` an array of strings, `window.strategy` must be `nextByTime` or `static`, `window.timeField` a non-empty string, `mode` a single whitespace-free token, `cascadeMs` a non-negative finite number, and `flapAnimationMs`/`refreshMs` positive finite numbers.
 
 ### Host integration example
 
