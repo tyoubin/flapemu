@@ -1,28 +1,47 @@
 import { makeBlankData, DEFAULT_BLANK_COLOR, DEFAULT_BLANK_TEXT_COLOR } from './config.js';
 
 /**
+ * Identity of a physical card. Cards sharing the same main text but
+ * differing in alt text or colors (see column colorFields) are distinct
+ * cards, so per-row colors are preserved instead of first-wins dedup.
+ */
+export function physicalCardKey(item) {
+	return JSON.stringify([item?.main ?? '', item?.alt ?? '', item?.color ?? '', item?.textColor ?? '']);
+}
+
+function normalizeCard(item, BLANK) {
+	return {
+		main: item.main,
+		alt: item.alt,
+		color: item.color || BLANK.color,
+		textColor: item.textColor || BLANK.textColor
+	};
+}
+
+function isCardItem(item) {
+	return item && typeof item.main === 'string' && item.main.trim() !== '';
+}
+
+/**
  * Create Physical List
  * Merges Presets + Actual Schedule Items + Blanks
  * Ensures uniqueness and maintains order (Presets first, then new schedule items)
  */
 export function createPhysicalList(presetList, actualList, capacity, blankData) {
 	const BLANK = blankData || makeBlankData(DEFAULT_BLANK_COLOR, DEFAULT_BLANK_TEXT_COLOR);
-	const seenMains = new Set([BLANK.main]); // Index 0 is always blank
+	const seenKeys = new Set([physicalCardKey(BLANK)]); // Index 0 is always blank
 	let list = [{ ...BLANK }];
 
 	// Helper to process and append items
 	const processItems = (sourceArray) => {
 		if (!Array.isArray(sourceArray)) return;
 		sourceArray.forEach(item => {
-			// Only add valid items that haven't been added yet
-			if (item && item.main && item.main.trim() !== "" && !seenMains.has(item.main)) {
-				seenMains.add(item.main);
-				list.push({
-					main: item.main,
-					alt: item.alt,
-					color: item.color || BLANK.color,
-					textColor: item.textColor || BLANK.textColor
-				});
+			if (!isCardItem(item)) return;
+			const card = normalizeCard(item, BLANK);
+			const key = physicalCardKey(card);
+			if (!seenKeys.has(key)) {
+				seenKeys.add(key);
+				list.push(card);
 			}
 		});
 	};
@@ -47,29 +66,22 @@ export function createPhysicalList(presetList, actualList, capacity, blankData) 
  */
 export function mergeIntoPhysicalList(currentList, presetList, actualList, capacity, blankData) {
 	const BLANK = blankData || makeBlankData(DEFAULT_BLANK_COLOR, DEFAULT_BLANK_TEXT_COLOR);
-	const existingMains = new Set(currentList.map(i => i.main));
+	const existingKeys = new Set(currentList.map(i => physicalCardKey(i)));
 
 	const tryAddItem = (item) => {
-		if (item && item.main && item.main.trim() !== "" && !existingMains.has(item.main)) {
-			let slotIndex = currentList.findIndex(i => i.main === BLANK.main);
+		if (!isCardItem(item)) return;
+		const card = normalizeCard(item, BLANK);
+		const key = physicalCardKey(card);
+		if (existingKeys.has(key)) return;
+		// Index 0 is the permanent blank home and must never be replaced.
+		let slotIndex = currentList.findIndex((i, idx) => idx > 0 && i.main === BLANK.main);
 
-			if (slotIndex !== -1 && slotIndex !== 0) {
-				currentList[slotIndex] = {
-					main: item.main,
-					alt: item.alt,
-					color: item.color || BLANK.color,
-					textColor: item.textColor || BLANK.textColor
-				};
-				existingMains.add(item.main);
-			} else if (currentList.length < capacity) {
-				currentList.push({
-					main: item.main,
-					alt: item.alt,
-					color: item.color || BLANK.color,
-					textColor: item.textColor || BLANK.textColor
-				});
-				existingMains.add(item.main);
-			}
+		if (slotIndex !== -1) {
+			currentList[slotIndex] = card;
+			existingKeys.add(key);
+		} else if (currentList.length < capacity) {
+			currentList.push(card);
+			existingKeys.add(key);
 		}
 	};
 

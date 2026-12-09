@@ -1,5 +1,5 @@
 import { DEFAULT_FLAP_ANIMATION_MS, FLAP_ANIMATION_FALLBACK_MS } from './config.js';
-import { createPhysicalList, mergeIntoPhysicalList } from './data-logic.js';
+import { createPhysicalList, mergeIntoPhysicalList, physicalCardKey } from './data-logic.js';
 
 const BLANK_MAIN = " ";
 
@@ -17,6 +17,7 @@ export class FlapUnit {
 		this.isAnimating = false;
 		this.physicalList = [];
 		this.wordIndexMap = null;
+		this.wordMainIndexMap = null;
 
 		this.element.innerHTML = `
             <div class="top"><div class="card-content"></div></div><div class="bottom"><div class="card-content"></div></div>
@@ -81,10 +82,15 @@ export class FlapUnit {
 		if (this.type !== 'word') return;
 
 		this.wordIndexMap = new Map();
+		this.wordMainIndexMap = new Map();
 		this.physicalList.forEach((item, idx) => {
 			const main = (item && item.main) ? item.main : BLANK_MAIN;
-			if (!this.wordIndexMap.has(main)) {
-				this.wordIndexMap.set(main, idx);
+			const key = physicalCardKey(item);
+			if (!this.wordIndexMap.has(key)) {
+				this.wordIndexMap.set(key, idx);
+			}
+			if (!this.wordMainIndexMap.has(main)) {
+				this.wordMainIndexMap.set(main, idx);
 			}
 		});
 	}
@@ -102,8 +108,19 @@ export class FlapUnit {
 			if (targetMain === BLANK_MAIN || targetMain === "") {
 				nextIndex = 0;
 			} else {
-				if (this.wordIndexMap && this.wordIndexMap.has(targetMain)) {
-					nextIndex = this.wordIndexMap.get(targetMain);
+				const blank = this.blankData || {};
+				const exactKey = physicalCardKey({
+					main: targetMain,
+					alt: val?.alt ?? '',
+					color: val?.color || blank.color || '',
+					textColor: val?.textColor || blank.textColor || ''
+				});
+				if (this.wordIndexMap && this.wordIndexMap.has(exactKey)) {
+					nextIndex = this.wordIndexMap.get(exactKey);
+				} else if (this.wordMainIndexMap && this.wordMainIndexMap.has(targetMain)) {
+					// Fall back to the first card with this main text (e.g. a
+					// target without colorFields matching a colored preset).
+					nextIndex = this.wordMainIndexMap.get(targetMain);
 				} else {
 					nextIndex = this.physicalList.findIndex(item => item.main === targetMain);
 				}

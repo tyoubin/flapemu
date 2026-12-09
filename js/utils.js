@@ -9,10 +9,14 @@ export const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
  * Dynamic Capacity Helper
  */
 export const getCap = (presets, actuals, capacityConfig = WORD_CAPACITY_CONFIG) => {
-	// Deduplication
+	// Deduplication by full card identity (main + alt + colors), matching
+	// createPhysicalList; malformed entries are skipped instead of throwing.
 	const uniqueItems = new Set();
-	if (presets) presets.forEach(p => uniqueItems.add(p.main));
-	if (actuals) actuals.forEach(a => uniqueItems.add(a.main));
+	const keyOf = (item) => (item && typeof item.main === 'string')
+		? JSON.stringify([item.main, item.alt ?? '', item.color ?? '', item.textColor ?? ''])
+		: null;
+	if (Array.isArray(presets)) presets.forEach(p => { const k = keyOf(p); if (k) uniqueItems.add(k); });
+	if (Array.isArray(actuals)) actuals.forEach(a => { const k = keyOf(a); if (k) uniqueItems.add(k); });
 	const uniqueCount = uniqueItems.size;
 
 	// Add buffer cards so the spool keeps the mechanical travel feel.

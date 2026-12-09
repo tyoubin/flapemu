@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { getColumnTarget, buildActualWordMap } from '../js/record-transform.js';
 import { selectDisplayRows } from '../js/board-pipeline.js';
 import { flapFallbackMs } from '../js/config.js';
+import { createPhysicalList, mergeIntoPhysicalList } from '../js/data-logic.js';
+import { getCap } from '../js/utils.js';
 
 describe('getColumnTarget', () => {
 	it('pads and defaults chars targets', () => {
@@ -50,6 +52,38 @@ describe('flapFallbackMs', () => {
 
 	it('grows with a slower configured flap animation', () => {
 		assert.equal(flapFallbackMs(1200), 1800);
+	});
+});
+
+describe('physical card identity', () => {
+	it('keeps same-main cards with different colors as distinct cards', () => {
+		const list = createPhysicalList(
+			[{ main: '快速', alt: 'RAPID', color: '#111111' }],
+			[
+				{ main: '快速', alt: 'RAPID', color: '#ff0000' },
+				{ main: '快速', alt: 'RAPID', color: '#111111' }
+			],
+			40
+		);
+		assert.equal(list[0].main, ' ');
+		assert.equal(list[1].color, '#111111');
+		assert.equal(list[2].color, '#ff0000');
+		assert.equal(list.filter(c => c.main === '快速').length, 2);
+	});
+
+	it('merges a new color variant into a blank slot', () => {
+		const list = createPhysicalList([{ main: '快速', color: '#111111' }], [], 40);
+		mergeIntoPhysicalList(list, [], [{ main: '快速', color: '#ff0000' }], 40);
+		const variants = list.filter(c => c.main === '快速');
+		assert.equal(variants.length, 2);
+		assert.ok(variants.some(c => c.color === '#ff0000'));
+	});
+
+	it('counts color variants in capacity and tolerates malformed items', () => {
+		const cap = getCap([{ main: 'A', color: '#111' }, null, { main: 1 }], [{ main: 'A', color: '#222' }]);
+		// 2 unique cards + 15 blank buffer, clamped to minimum 40.
+		assert.equal(cap, 40);
+		assert.equal(getCap([{ main: 'A' }], [{ main: 'A' }]), 40);
 	});
 });
 
