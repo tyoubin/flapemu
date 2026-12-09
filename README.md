@@ -45,7 +45,11 @@ The public schema is version `3`. A config contains `columns` (an array whose
 columns use `kind: "chars"`, `"time"`, or `"word"`, plus a unique `key` and
 `sourceField`), optional `presets` and `rows`, and optional `ui` settings.
 If present, `ui.rows` must be a positive integer (it defaults to 12);
-`ui.window.strategy` is either `nextByTime` or `static`. Hosts can call
+`ui.window.strategy` is either `nextByTime` or `static`. The `nextByTime`
+strategy sorts rows by `ui.window.timeField` (`HH:MM`, unparseable times
+last) before selecting the first row at/after the current time, wraps
+around the end of the list, and never repeats a row to fill the board —
+remaining slots render blank. `static` takes the leading rows as-is. Hosts can call
 `validateBoardConfig(config)` before
 mounting. It returns `{ valid, errors }` and does not throw for malformed
 input. `normalizeBoardConfig` remains available for compatibility and fills

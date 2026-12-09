@@ -23,7 +23,7 @@ export function sortByField(rows, field) {
 export function extractFieldWords(rows, field) {
 	if (!Array.isArray(rows)) return [];
 	return rows.map((item) => {
-		if (item[field] && item[field].main) return item[field];
+		if (item?.[field]?.main) return item[field];
 		return { main: '' };
 	});
 }
@@ -45,19 +45,32 @@ export function selectDisplayRows(rows, rowCount, windowOpts = {}, now = new Dat
 		return rows.slice(0, rowCount);
 	}
 
-	// nextByTime (default): start at first row at/after now, wrap to fill rowCount.
+	// nextByTime (default): sort by timeField first so unsorted input still
+	// selects chronologically (stable; unparseable times sort last), then
+	// start at the first row at/after now and wrap around the end. A row is
+	// never shown twice to fill the board — remaining slots stay blank,
+	// matching the static strategy.
+	const sorted = [...rows].sort((a, b) => {
+		const ta = parseTimeMinutes(a?.[timeField]);
+		const tb = parseTimeMinutes(b?.[timeField]);
+		if (ta === null && tb === null) return 0;
+		if (ta === null) return 1;
+		if (tb === null) return -1;
+		return ta - tb;
+	});
 	const currentMinutes = (now.getHours() * 60) + now.getMinutes();
-	let startIndex = rows.findIndex((row) => {
-		const departMinutes = parseTimeMinutes(row[timeField]);
+	let startIndex = sorted.findIndex((row) => {
+		const departMinutes = parseTimeMinutes(row?.[timeField]);
 		return departMinutes !== null && departMinutes >= currentMinutes;
 	});
 
 	if (startIndex === -1) startIndex = 0;
 
+	const count = Math.min(rowCount, sorted.length);
 	const displayRows = [];
-	for (let i = 0; i < rowCount; i++) {
-		const dataIndex = (startIndex + i) % rows.length;
-		displayRows.push(rows[dataIndex]);
+	for (let i = 0; i < count; i++) {
+		const dataIndex = (startIndex + i) % sorted.length;
+		displayRows.push(sorted[dataIndex]);
 	}
 	return displayRows;
 }

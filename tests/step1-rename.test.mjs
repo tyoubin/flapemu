@@ -26,10 +26,10 @@ describe('selectDisplayRows', () => {
 		assert.equal(result[1].depart_time, '12:00');
 	});
 
-	it('wraps around when the end is reached', () => {
+	it('wraps around when the end is reached without repeating rows', () => {
 		const data = [{ depart_time: '09:00' }, { depart_time: '10:00' }];
 		const result = selectDisplayRows(data, 3, { strategy: 'nextByTime', timeField: 'depart_time' }, new Date('2025-01-01T11:00:00'));
-		assert.deepEqual(result.map(r => r.depart_time), ['09:00', '10:00', '09:00']);
+		assert.deepEqual(result.map(r => r.depart_time), ['09:00', '10:00']);
 	});
 
 	it('starts with the first entry when none match', () => {

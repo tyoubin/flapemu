@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { getColumnTarget, buildActualWordMap } from '../js/record-transform.js';
-import { selectDisplayRows } from '../js/board-pipeline.js';
+import { selectDisplayRows, extractFieldWords } from '../js/board-pipeline.js';
 import { flapFallbackMs } from '../js/config.js';
 import { createPhysicalList, mergeIntoPhysicalList } from '../js/data-logic.js';
 import { getCap } from '../js/utils.js';
@@ -119,15 +119,30 @@ describe('selectDisplayRows (unit)', () => {
 		assert.deepEqual(result.map(r => r.t), ['09:00', '10:00']);
 	});
 
-	it('wraps around the end of the list', () => {
+	it('wraps around the end of the list without repeating rows', () => {
 		const data = [{ t: '09:00' }, { t: '10:00' }];
 		const result = selectDisplayRows(data, 3, { strategy: 'nextByTime', timeField: 't' }, new Date('2025-01-01T11:00:00'));
-		assert.deepEqual(result.map(r => r.t), ['09:00', '10:00', '09:00']);
+		assert.deepEqual(result.map(r => r.t), ['09:00', '10:00']);
+	});
+
+	it('sorts unsorted input before selecting', () => {
+		const data = [{ t: '12:00' }, { t: '09:00' }, { t: '10:00' }];
+		const result = selectDisplayRows(data, 2, { strategy: 'nextByTime', timeField: 't' }, new Date('2025-01-01T08:00:00'));
+		assert.deepEqual(result.map(r => r.t), ['09:00', '10:00']);
+	});
+
+	it('never repeats a single row to fill the board', () => {
+		const result = selectDisplayRows([{ t: '09:00' }], 3, { strategy: 'nextByTime', timeField: 't' }, new Date('2025-01-01T08:00:00'));
+		assert.equal(result.length, 1);
 	});
 
 	it('skips invalid time values', () => {
 		const data = [{ t: 'invalid' }, { t: '10:00' }];
 		const result = selectDisplayRows(data, 2, { strategy: 'nextByTime', timeField: 't' }, new Date('2025-01-01T09:00:00'));
 		assert.equal(result.length, 2);
+	});
+
+	it('extractFieldWords tolerates null rows', () => {
+		assert.deepEqual(extractFieldWords([null, { dest: { main: '東京' } }], 'dest'), [{ main: '' }, { main: '東京' }]);
 	});
 });
