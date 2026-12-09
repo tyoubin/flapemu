@@ -20,9 +20,11 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
 def run_server():
     # Allow the port to be reused immediately after the server stops
     socketserver.TCPServer.allow_reuse_address = True
-    
+
     try:
-        with socketserver.TCPServer(("", PORT), NoCacheHandler) as httpd:
+        # ThreadingHTTPServer keeps one slow connection from serializing
+        # every other request; bind loopback only (dev/demo server).
+        with http.server.ThreadingHTTPServer(("127.0.0.1", PORT), NoCacheHandler) as httpd:
             print(f"🚀 FlapEmu Dev Server running at: http://localhost:{PORT}")
             print(f"🛠️  Cache is strictly disabled via HTTP Headers.")
             print(f"Press Ctrl+C to stop the server.")
