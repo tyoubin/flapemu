@@ -63,6 +63,16 @@ test('a failed refresh uses the configured error message', async ({ page }) => {
   await expect(page.locator('#system-status .status-description')).toContainText('Timetable data is not available');
 });
 
+test('mobile viewport hides the header row and shrinks char cards', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/board.html?t=demo');
+
+  await expect(page.locator('#board .flap-unit').first()).toBeVisible();
+  await expect(page.locator('#board .header-row')).toBeHidden();
+  const charWidth = await page.evaluate(() => getComputedStyle(document.querySelector('#board .flap-char')!).getPropertyValue('--char-width').trim());
+  expect(charWidth).toBe('23px');
+});
+
 test('host example supports refresh, destroy, and remount', async ({ page }) => {
   await page.goto('/examples/host-integration.html');
 
