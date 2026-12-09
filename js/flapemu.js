@@ -2,7 +2,7 @@ import { selectDisplayRows, extractFieldWords } from './board-pipeline.js';
 import { sleep, calculateVisualLength } from './utils.js';
 import { DEFAULT_FLAP_ANIMATION_MS, LAYOUT_WIDTH_MULTIPLIER, LAYOUT_WIDTH_PADDING, flapFallbackMs, makeBlankData } from './config.js';
 import { RowGroup } from './RowGroup.js';
-import { normalizeBoardConfig } from './data-normalize.js';
+import { normalizeBoardConfig, validateBoardConfig } from './data-normalize.js';
 
 const CSS_CUSTOM_PROPERTIES = [
 	'--flap-speed',
@@ -54,17 +54,12 @@ export function mountBoard(el, config) {
 	if (!config || typeof config !== 'object' || Array.isArray(config)) {
 		throw new Error('mountBoard requires a board configuration object as the second argument');
 	}
-	const { presets, rows, columns: rawColumns, ui } = normalizeBoardConfig(config);
-
-	rawColumns.forEach((column) => {
-		if (!column || column.kind !== 'chars') return;
-		if (!Number.isInteger(column.unitCount) || column.unitCount < 1) {
-			throw new Error(`Column "${column.key}" needs a positive integer unitCount`);
-		}
-		if (typeof column.charset !== 'string' || !column.charset) {
-			throw new Error(`Column "${column.key}" needs a non-empty charset`);
-		}
-	});
+	const normalizedConfig = normalizeBoardConfig(config);
+	const { valid, errors } = validateBoardConfig(normalizedConfig);
+	if (!valid) {
+		throw new Error(`Invalid board configuration: ${errors.join('; ')}`);
+	}
+	const { presets, rows, columns: rawColumns, ui } = normalizedConfig;
 
 	const displayMode = ui.mode || 'concourse';
 	const hiddenColumns = new Set(ui.hiddenColumns || []);
@@ -176,7 +171,7 @@ export function mountBoard(el, config) {
 	}
 
 	async function cascadeUpdate(displayRows) {
-		const cascadeMs = ui.cascadeMs || 1000;
+		const cascadeMs = ui.cascadeMs ?? 1000;
 		for (let i = 0; i < rowCount; i++) {
 			if (groups[i]) {
 				groups[i].update(displayRows[i]);

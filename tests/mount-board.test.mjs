@@ -100,11 +100,27 @@ describe('mountBoard', () => {
 		assert.throws(() => mountBoard(container, 'bad'), /board configuration object/);
 		assert.throws(
 			() => mountBoard(container, { columns: [{ key: 'x', kind: 'chars', sourceField: 'x' }] }),
-			/positive integer unitCount/
+			/unitCount must be a positive integer/
 		);
 		assert.throws(
 			() => mountBoard(container, { columns: [{ key: 'x', kind: 'chars', sourceField: 'x', unitCount: 3 }] }),
-			/non-empty charset/
+			/charset must be a non-empty string/
+		);
+		assert.throws(
+			() => mountBoard(container, { columns: [null] }),
+			/columns\[0\] must be an object/
+		);
+		assert.throws(
+			() => mountBoard(container, { columns: [{ key: 'x', kind: 'mystery', sourceField: 'x' }] }),
+			/kind must be chars, time, or word/
+		);
+		assert.throws(
+			() => mountBoard(container, { columns: [{ key: 'x', kind: 'word', sourceField: 'd', presetKey: 'missing' }] }),
+			/references non-existent preset/
+		);
+		assert.throws(
+			() => mountBoard(container, { columns: [{ key: 'x', kind: 'time', sourceField: 't' }], ui: { rows: 0 } }),
+			/ui\.rows must be a positive integer/
 		);
 	});
 
