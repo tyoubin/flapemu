@@ -50,9 +50,7 @@ Only `?t=` is parsed by the demo shell for JSON selection. All other display par
 
 ### 3. Domain Pipeline (`js/board-pipeline.js`)
 Generic (domain-neutral) data flow helpers:
-- `prepareBoardData(raw)` — internal normalize helper returning `{ presets, rows, columns, ui }` (not part of the public API; shells call `normalizeBoardConfig` directly)
-- `selectDisplayRows(data, n, windowOpts, now)` — time-window selection; `windowOpts = { strategy: 'nextByTime'|'static', timeField }`
-- `sortByField(data, field)` — field sort
+- `selectDisplayRows(data, n, windowOpts, now)` — time-window selection; `windowOpts = { strategy: 'nextByTime'|'static', timeField }`. `nextByTime` stably sorts by `timeField` and never repeats a row; `static` takes leading rows as-is.
 - `extractFieldWords(data, field)` — word extraction
 
 No train/airport-specific field names hardcoded here.

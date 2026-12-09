@@ -2,11 +2,11 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 
-// train-pipeline.js was removed — all its functions have direct alternatives:
+// train-pipeline.js was removed — its remaining functions have direct
+// alternatives:
 //
-//   prepareTrainBoardData(raw, tracks)  →  prepareBoardData(raw)
+//   prepareTrainBoardData(raw, tracks)  →  normalizeBoardConfig(raw) (filter tracks consumer-side)
 //   applyTrackFilter(data, tracks)      →  data.filter(r => tracks.includes(r.track_no))
-//   sortScheduleByDepartTime(data)      →  sortByField(data, 'depart_time')
 //   selectDisplayTrains(data, n, now)   →  selectDisplayRows(data, n, { strategy: 'nextByTime', timeField: 'depart_time' }, now)
 //   extractScheduleWords(rows, field)   →  extractFieldWords(rows, field)
 //

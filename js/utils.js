@@ -42,22 +42,3 @@ export const calculateVisualLength = (text) => {
 	}
 	return visualLength;
 };
-
-/* favicon setter
- */
-export function setFavicon(url) {
-	// 1. Find existing
-	let link = document.querySelector("link[rel~='icon']");
-
-	// 2. Only create if it doesn't exist
-	if (!link) {
-		link = document.createElement('link');
-		link.rel = 'icon';
-		document.head.appendChild(link);
-	}
-
-	// 3. Only update if URL changed
-	if (link.href !== url && link.href !== window.location.origin + '/' + url) {
-		link.href = url;
-	}
-}

@@ -1,5 +1,3 @@
-import { normalizeBoardConfig } from './data-normalize.js';
-
 function parseTimeMinutes(value) {
 	if (typeof value !== 'string') return null;
 	const match = value.match(/^(\d{1,2}):(\d{2})$/);
@@ -9,15 +7,6 @@ function parseTimeMinutes(value) {
 	const minutes = Number(match[2]);
 	if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) return null;
 	return (hours * 60) + minutes;
-}
-
-export function sortByField(rows, field) {
-	if (!Array.isArray(rows)) return [];
-	return [...rows].sort((a, b) => {
-		const left = a?.[field] || '';
-		const right = b?.[field] || '';
-		return left.localeCompare(right);
-	});
 }
 
 export function extractFieldWords(rows, field) {
@@ -73,16 +62,6 @@ export function selectDisplayRows(rows, rowCount, windowOpts = {}, now = new Dat
 		displayRows.push(sorted[dataIndex]);
 	}
 	return displayRows;
-}
-
-export function prepareBoardData(rawData) {
-	const config = normalizeBoardConfig(rawData);
-	return {
-		presets: config.presets,
-		rows: config.rows,
-		columns: config.columns,
-		ui: config.ui
-	};
 }
 
 export { parseTimeMinutes };
