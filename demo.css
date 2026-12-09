@@ -1,0 +1,264 @@
+/* =========================================
+   Demo shell chrome (board.html / main.js)
+   Not published with the flapemu package — style.css contains only the
+   board styles hosts need. Load this after style.css on demo pages.
+   ========================================= */
+
+body {
+    background-color: var(--board-bg);
+    color: var(--text-color);
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Helvetica Neue", "Yu Gothic", sans-serif;
+    display: block;
+    min-height: 100vh;
+    margin: 0;
+    padding: calc(20px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
+    box-sizing: border-box;
+}
+
+/* --- Main container: responsible for max width and centering --- */
+.main-container {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    position: relative;
+    /* Stacking context for global lighting */
+}
+
+/* Global environmental lighting (Top-left source) */
+.main-container::after {
+    content: '';
+    position: absolute;
+    top: -20px;
+    left: -20px;
+    right: -20px;
+    bottom: -20px;
+    /* Soft glare across the entire assembly */
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0) 50%, rgba(0, 0, 0, 0.05) 100%);
+    pointer-events: none;
+    z-index: 100;
+    border-radius: 20px;
+}
+
+/* --- Top bar (Product shell chrome — demo pages) --- */
+.top-bar {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+    gap: 20px;
+    height: 70px;
+}
+
+/* Logo Placeholder */
+.header-logo-section {
+    width: 70px;
+    height: 70px;
+    flex-shrink: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+}
+
+.header-logo-section img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.header-info-section {
+    display: flex;
+    flex-direction: row;
+    gap: 30px;
+    align-items: center;
+}
+
+.header-line-name,
+.header-direction {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+.header-text-local {
+    font-size: 28px;
+    font-weight: 900;
+    color: #ffffff;
+    line-height: 1.1;
+    margin-bottom: 2px;
+}
+
+.header-text-en {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.board-footer {
+    margin-top: 25px;
+    width: 100%;
+    text-align: center;
+    letter-spacing: 1px;
+}
+
+.board-footer a {
+    color: #666;
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+.board-footer a:hover {
+    color: #f39c12;
+}
+
+footer {
+    margin-top: auto;
+    padding-top: 50px;
+    color: #555;
+    font-size: 0.9rem;
+    text-align: center;
+}
+
+footer a {
+    color: #888;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+footer a:hover {
+    color: #f39c12;
+}
+
+.copyright {
+    font-size: 10px;
+    color: #333;
+    font-weight: 400;
+}
+
+.copyright a {
+    color: #444;
+    text-decoration: none;
+    border-bottom: 1px dotted #444;
+    transition: color 0.2s;
+}
+
+.copyright a:hover {
+    color: #f39c12;
+    border-bottom-color: #f39c12;
+}
+
+@media screen and (max-width: 800px) {
+    .main-container {
+        overflow-x: hidden;
+        padding: 10px 0;
+        gap: 15px;
+    }
+
+    .top-bar {
+        height: auto;
+        justify-content: center;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 5px;
+    }
+
+    .header-logo-section {
+        width: 48px;
+        height: 48px;
+    }
+
+    .header-info-section {
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .header-text-local {
+        font-size: 20px;
+    }
+
+    .header-text-en {
+        font-size: 11px;
+    }
+}
+
+/* =========================================
+   SYSTEM STATUS (Error Handling)
+   ========================================= */
+.system-status {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 90%;
+    max-width: 600px;
+    z-index: 9999;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    pointer-events: none;
+}
+
+/* Base style for the error text */
+.status-text {
+    width: 100%;
+    text-align: center;
+    padding: 20px 0;
+    background: rgba(0, 0, 0, 0.85);
+    border: 2px solid #FFBF00;
+    box-shadow: 0 0 30px rgba(0, 0, 0, 0.9);
+    border-radius: 8px;
+    backdrop-filter: blur(4px);
+}
+
+/* Error State */
+.status-error {
+    color: #FFBF00;
+    font-weight: 800;
+    text-shadow: 0 0 15px rgba(255, 191, 0, 0.5);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 25px 20px;
+}
+
+.status-main {
+    font-size: 30px;
+    letter-spacing: 2px;
+}
+
+.status-description {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    line-height: 1.6;
+    opacity: 0.9;
+    text-shadow: none;
+}
+
+.status-ok {
+    color: #2ecc71;
+    text-shadow: 0 0 5px rgba(46, 204, 113, 0.8);
+    opacity: 0.5;
+    font-size: 14px;
+}
+
+/* Blur effect for the board when data is stale/error */
+.schedule-board.board-error .board-rows {
+    filter: blur(4px) grayscale(0.5);
+    pointer-events: none;
+    transition: filter 0.5s ease, opacity 0.5s ease;
+    opacity: 0.6;
+}
+
+/* Optional: Add a subtle overlay to the header when error occurs */
+.schedule-board.board-error .header-row {
+    opacity: 0.3;
+    transition: opacity 0.5s ease;
+}

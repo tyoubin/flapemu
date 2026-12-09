@@ -49,7 +49,9 @@ If present, `ui.rows` must be a positive integer (it defaults to 12);
 strategy sorts rows by `ui.window.timeField` (`HH:MM`, unparseable times
 last) before selecting the first row at/after the current time, wraps
 around the end of the list, and never repeats a row to fill the board —
-remaining slots render blank. `static` takes the leading rows as-is. Hosts can call
+remaining slots render blank. `static` takes the leading rows as-is.
+`ui.mode` adds a `mode-<value>` class to the board element as a host
+styling hook; the library ships no rules for it. Hosts can call
 `validateBoardConfig(config)` before
 mounting. It returns `{ valid, errors }` and does not throw for malformed
 input. `normalizeBoardConfig` remains available for compatibility and fills
@@ -94,7 +96,8 @@ styles.
 ├── board.html             # Demo board page (shell-owned chrome)
 ├── main.js                # Demo shell (fetch, URL, auto-refresh)
 ├── serve.py               # Local no-cache dev server
-├── style.css              # Board styles
+├── style.css              # Board styles (published)
+├── demo.css               # Demo-shell chrome styles (not published)
 ├── index.d.ts             # Public TypeScript declarations
 ├── package.json           # Package metadata and scripts
 ├── package-lock.json      # Dev-tooling lockfile

@@ -78,6 +78,7 @@ export function mountBoard(el, config) {
 			inlineStyle: col.inlineStyle || columnLayoutStyle(col)
 		}));
 
+	// Host styling hook only: the library ships no mode-* rules.
 	el.classList.add(`mode-${displayMode}`);
 	el.innerHTML = '';
 
@@ -141,7 +142,7 @@ export function mountBoard(el, config) {
 	}
 
 	const rowsContainer = document.createElement('div');
-	rowsContainer.id = 'board-rows';
+	rowsContainer.className = 'board-rows';
 	el.appendChild(rowsContainer);
 
 	const dynamicWidthColumns = visibleColumns.filter(col => col.kind === 'word' && col.widthVar);
