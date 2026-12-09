@@ -70,6 +70,13 @@ beforeEach(() => { rafQueue.length = 0; });
 const { WordFlap, CharFlap } = await import('../js/FlapUnit.js');
 
 describe('FlapUnit animation stepping', () => {
+	it('keeps surrogate-pair charset characters intact', () => {
+		const parent = new MockElement();
+		const unit = new CharFlap(parent, ' 😀x', 10, 1000, 150, 0);
+		assert.equal(unit.physicalList[1], '😀');
+		assert.equal(unit.physicalList[2], 'x');
+		unit.dispose();
+	});
 	it('advances one card per animationend until the target', () => {
 		const parent = new MockElement();
 		const unit = new CharFlap(parent, ' AB', 10, 1000, 150, 0);

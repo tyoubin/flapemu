@@ -1,4 +1,4 @@
-import { DEFAULT_FLAP_ANIMATION_MS, FLAP_ANIMATION_FALLBACK_MS } from './config.js';
+import { DEFAULT_BLANK_COLOR, DEFAULT_FLAP_ANIMATION_MS, FLAP_ANIMATION_FALLBACK_MS } from './config.js';
 import { createPhysicalList, mergeIntoPhysicalList, physicalCardKey } from './data-logic.js';
 
 const BLANK_MAIN = " ";
@@ -38,7 +38,7 @@ export class FlapUnit {
 	}
 
 	blankCardColor() {
-		return (this.blankData && this.blankData.color) || "#202020";
+		return (this.blankData && this.blankData.color) || DEFAULT_BLANK_COLOR;
 	}
 
 	renderTo(container, data) {
@@ -248,7 +248,9 @@ export class FlapUnit {
 export class CharFlap extends FlapUnit {
 	constructor(parent, chars, capacity, fallbackMs, animationMs, unitIndex) {
 		super(parent, 'flap-char', 'char', fallbackMs, animationMs, unitIndex);
-		let list = chars.split('');
+		// Spread iterates code points, so surrogate-pair characters in a
+		// charset stay intact instead of splitting into lone surrogates.
+		let list = [...(chars || '')];
 		if (!list.includes(" ")) list.unshift(" ");
 		while (list.length < capacity) list.push(" ");
 		this.physicalList = list;
