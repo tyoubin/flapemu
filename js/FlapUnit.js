@@ -18,6 +18,9 @@ export class FlapUnit {
 		this.physicalList = [];
 		this.wordIndexMap = null;
 		this.wordMainIndexMap = null;
+		this._disposed = false;
+		this._fallbackTimeout = null;
+		this._finishHandler = null;
 
 		this.element.innerHTML = `
             <div class="top"><div class="card-content"></div></div><div class="bottom"><div class="card-content"></div></div>
@@ -142,7 +145,22 @@ export class FlapUnit {
 		}
 	}
 
+	dispose() {
+		this._disposed = true;
+		if (this._fallbackTimeout !== null) {
+			clearTimeout(this._fallbackTimeout);
+			this._fallbackTimeout = null;
+		}
+		if (this._finishHandler && this.backFlap) {
+			this.backFlap.removeEventListener('animationend', this._finishHandler);
+		}
+		this._finishHandler = null;
+		this.isAnimating = false;
+		this.element.classList.remove('flipping');
+	}
+
 	step() {
+		if (this._disposed) return;
 		if (this.pointer === this.targetPointer) {
 			this.isAnimating = false;
 			return;
@@ -175,12 +193,16 @@ export class FlapUnit {
 		let finished = false;
 
 		const onAnimationFinish = (e) => {
-			if (finished) return;
+			if (finished || this._disposed) return;
 			if (e && e.animationName && e.animationName !== 'flip-down-back') return;
 
 			finished = true;
+			this._finishHandler = null;
 			if (this.backFlap) this.backFlap.removeEventListener('animationend', onAnimationFinish);
-			clearTimeout(fallbackTimeout);
+			if (this._fallbackTimeout !== null) {
+				clearTimeout(this._fallbackTimeout);
+				this._fallbackTimeout = null;
+			}
 			this.element.style.removeProperty('--flap-speed');
 			this.element.style.removeProperty('--flip-delay');
 
@@ -189,11 +211,12 @@ export class FlapUnit {
 			this.renderTo(this.bottomContent, nextData);
 
 			if (this.pointer !== this.targetPointer) {
-				requestAnimationFrame(() => this.step());
+				requestAnimationFrame(() => { if (!this._disposed) this.step(); });
 			} else {
 				this.isAnimating = false;
 			}
 		};
+		this._finishHandler = onAnimationFinish;
 
 		if (this.backFlap) {
 			this.backFlap.addEventListener('animationend', onAnimationFinish);
@@ -202,7 +225,7 @@ export class FlapUnit {
 			return;
 		}
 
-		const fallbackTimeout = setTimeout(onAnimationFinish, this.fallbackMs);
+		this._fallbackTimeout = setTimeout(onAnimationFinish, this.fallbackMs);
 	}
 }
 

@@ -67,6 +67,17 @@ describe('mountBoard', () => {
 		assert.equal(container.innerHTML, '');
 	});
 
+	it('rejects updates after destroy and tolerates double destroy', () => {
+		const container = new MockElement();
+		const instance = mountBoard(container, {
+			columns: [{ key: 't', kind: 'time', sourceField: 't' }],
+			ui: { rows: 1 }
+		});
+		instance.destroyBoard();
+		assert.doesNotThrow(() => instance.destroyBoard());
+		assert.throws(() => instance.updateBoard({}, []), /destroyed board/);
+	});
+
 	it('recomputes dynamic column widths on update', () => {
 		const container = new MockElement();
 		const config = {

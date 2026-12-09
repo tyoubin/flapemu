@@ -103,6 +103,14 @@ export class RowGroup {
 		controller.unit.setTarget(target);
 	}
 
+	dispose() {
+		Object.values(this.controllers).forEach((controller) => {
+			if (!controller) return;
+			if (controller.unit) controller.unit.dispose();
+			if (controller.units) controller.units.forEach(unit => unit.dispose());
+		});
+	}
+
 	updatePhysicalLists(presets, scheduleData) {
 		const safePresets = presets || {};
 		const actualByField = buildActualWordMap(this.columns, scheduleData);

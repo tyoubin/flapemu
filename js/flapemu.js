@@ -170,9 +170,15 @@ export function mountBoard(el, config) {
 		groups.push(new RowGroup(rowsContainer, presets, rows, visibleColumns, blankData, fallbackMs, flapAnimationMs));
 	}
 
-	async function cascadeUpdate(displayRows) {
+	let destroyed = false;
+	let cascadeGeneration = 0;
+
+	async function cascadeUpdate(displayRows, generation) {
 		const cascadeMs = ui.cascadeMs ?? 1000;
 		for (let i = 0; i < rowCount; i++) {
+			// A newer updateBoard() call (or destroyBoard) supersedes this
+			// cascade; stop instead of overwriting newer rows after a sleep.
+			if (destroyed || generation !== cascadeGeneration) return;
 			if (groups[i]) {
 				groups[i].update(displayRows[i]);
 				if (i < rowCount - 1) {
@@ -183,16 +189,25 @@ export function mountBoard(el, config) {
 	}
 
 	const initialRows = selectDisplayRows(rows, rowCount, windowOpts, new Date());
-	setTimeout(() => cascadeUpdate(initialRows), 0);
+	const initialGeneration = ++cascadeGeneration;
+	setTimeout(() => cascadeUpdate(initialRows, initialGeneration), 0);
 
 	return {
 		updateBoard(newPresets, newRows) {
+			if (destroyed) {
+				throw new Error('updateBoard() called on a destroyed board');
+			}
+			const generation = ++cascadeGeneration;
 			groups.forEach(g => g.updatePhysicalLists(newPresets, newRows));
 			updateDynamicWidths(newPresets, newRows);
 			const selected = selectDisplayRows(newRows, rowCount, windowOpts, new Date());
-			return cascadeUpdate(selected);
+			return cascadeUpdate(selected, generation);
 		},
 		destroyBoard() {
+			if (destroyed) return;
+			destroyed = true;
+			cascadeGeneration++;
+			groups.forEach(g => g.dispose());
 			groups.length = 0;
 			el.innerHTML = '';
 			el.classList.remove(`mode-${displayMode}`);
