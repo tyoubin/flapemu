@@ -30,12 +30,13 @@ config.js → utils.js → record-transform.js → RowGroup.js
 
 ### 1. Public Entry (`js/index.js`, implemented in `js/flapemu.js`)
 `js/index.js` is the package entry point; it exports `mountBoard`, `normalizeBoardConfig`, `validateBoardConfig`, and `BOARD_CONFIG_VERSION`. The runtime module `js/flapemu.js` exports only `mountBoard(el, config)`.
-- Accepts a v3 config object `{ columns, presets, rows, ui }` and normalizes missing top-level fields
+- Accepts a v3 config object `{ columns, presets, rows, ui }`, normalizes missing top-level fields, then validates the normalized config and throws one aggregated error listing every problem
 - Creates DOM (header row, rows container) inside `el`
 - Calculates dynamic column widths
 - Instantiates `RowGroup` instances
 - Runs cascade animation on initial display
 - Returns `{ updateBoard(presets, rows), destroyBoard() }`
+- Lifecycle: cascades carry a generation token (a newer `updateBoard`/`destroyBoard` supersedes an in-flight cascade); `destroyBoard()` disposes all flap units, is idempotent, and `updateBoard()` after destroy throws
 
 The library owns zero chrome — no top bar, no meta, no URL parsing.
 
@@ -43,8 +44,8 @@ The library owns zero chrome — no top bar, no meta, no URL parsing.
 Thin consumers of the library:
 - Fetch JSON from a URL or hardcoded path
 - Normalize via `normalizeBoardConfig` (exported from the public entry point)
-- Call `mountBoard()` on first load, `instance.updateBoard()` on refresh
-- Handle auto-refresh, visibility, error overlays; own all page chrome
+- Call `mountBoard()` on first load, `instance.updateBoard()` on refresh (including empty row sets, which blank the board)
+- Handle auto-refresh (timeout-bounded fetches, overlap protection, `ui.refreshMs` changes restart the interval), visibility, error overlays; own all page chrome
 
 Only `?t=` is parsed by the demo shell for JSON selection. All other display parameters come from JSON `ui`.
 
@@ -58,8 +59,8 @@ No train/airport-specific field names hardcoded here.
 ### 4. Data Normalization (`js/data-normalize.js`)
 Canonical schema:
 - `BOARD_CONFIG_VERSION = 3`
-- `normalizeBoardConfig(raw)` — v3-only passthrough; returns `{ schema_version, columns, presets, rows, ui }`
-- `validateBoardConfig(raw)` — data-only validation; returns `{ valid, errors }` and never throws
+- `normalizeBoardConfig(raw)` — v3-only passthrough; returns `{ schema_version, columns, presets, rows, ui }` (array `presets`/`ui` are treated as missing)
+- `validateBoardConfig(raw)` — data-only validation; returns `{ valid, errors }` and never throws. Covers preset field types, row objects, `presetKey` references (even when `presets` is absent), `widthVar`/`cssClass`/`inlineStyle` safety, and `ui` timing/mode/window values. `mountBoard` runs it on the normalized config
 
 ### 5. Record Transforms (`js/record-transform.js`)
 Schema-driven transforms used by `RowGroup`:
@@ -70,11 +71,13 @@ Schema-driven transforms used by `RowGroup`:
 - Word flaps traverse physical list index-by-index (`pointer → targetPointer`), not jump.
 - `animationend` drives step chaining.
 - Fallback timeout is derived from `ui.flapAnimationMs` via `flapFallbackMs()`; `FLAP_ANIMATION_FALLBACK_MS` is only the minimum floor.
-- Word flap target lookup uses cached main→index mapping; update map whenever list mutates.
+- Word flap target lookup uses cached mappings: exact card key (`main+alt+color+textColor`, via `physicalCardKey`) first, then first card with the same `main`. Rebuild maps whenever the list mutates.
+- Physical cards are distinct when alt/colors differ (per-row `colorFields`); when the spool is full, merging evicts a stale card — never index 0, incoming cards, or the unit's current/target indices.
+- `dispose()` clears fallback timers/listeners and stops queued steps; reduced-motion users get near-instant traversals (CSS `--flap-speed` collapse + no fast ratchet).
 
 ### 7. Runtime Config (`js/config.js`)
 Constants and small helpers — no URL parsing, no runtime profiles:
-- `makeBlankData()`, `FLAP_ANIMATION_FALLBACK_MS`, `DEFAULT_FLAP_ANIMATION_MS`, `flapFallbackMs()`, `LAYOUT_WIDTH_MULTIPLIER`, `LAYOUT_WIDTH_PADDING`, `WORD_CAPACITY_CONFIG`
+- `makeBlankData()`, `FLAP_ANIMATION_FALLBACK_MS`, `DEFAULT_FLAP_ANIMATION_MS`, `flapFallbackMs()`, `LAYOUT_WIDTH_MULTIPLIER`, `LAYOUT_BASE_FONT_PX`, `LAYOUT_WIDTH_PADDING`, `WORD_CAPACITY_CONFIG`
 
 ### 8. Misc (`js/board-schema.js`, `js/board-pipeline.js` exports)
 Tiny helpers extracted for reuse: `getNumericCharset`, `parseTimeMinutes`.
@@ -100,6 +103,7 @@ Tiny helpers extracted for reuse: `getNumericCharset`, `parseTimeMinutes`.
    * lighting keyframes for matt card reflection
 3. Keep header/row class alignment strategy intact (`col-*` classes shared).
 4. Mobile scaling uses dimension custom properties (`--char-width`, `--char-height`, `--word-height`, font sizes), never `transform: scale`, so text stays crisp.
+5. Published `style.css` styles the board only — page/demo chrome (body, top bar, error overlay) lives in `demo.css`, which is not shipped in the package. The rows container is `.board-rows` (class, not id) so multiple boards can coexist on one page.
 
 ---
 
@@ -142,7 +146,7 @@ Run locally before opening a PR; CI runs the same steps:
 4. For schedule selection/filtering behavior, update `js/board-pipeline.js`.
 5. Do not rebuild board rows each update cycle; only update flap targets and physical lists.
 6. The library (`js/flapemu.js`) must stay product-shell agnostic — no chrome, no URL parsing, no meta rendering.
-7. Consumers own domain logic (sort, filter) before JSON creation. All generic helpers are in `board-pipeline.js`.
+7. Consumers own domain logic (filtering; ordering for `static`) before JSON creation. `nextByTime` sorts by `timeField` itself. All generic helpers are in `board-pipeline.js`.
 8. `timetable/demo.json` is the only source of truth for demo data — there is no CSV generator. Edit it directly, keep `schema_version: 3`, and verify it with `validateBoardConfig` before committing.
 
 ---
