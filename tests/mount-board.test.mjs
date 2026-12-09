@@ -101,6 +101,25 @@ describe('mountBoard', () => {
 		assert.equal(container.style['--col-dest-width'], undefined);
 	});
 
+	it('scales dynamic column widths with mainFontSize', () => {
+		const make = (ui) => {
+			const container = new MockElement();
+			const instance = mountBoard(container, {
+				columns: [{ key: 'dest', kind: 'word', sourceField: 'destination', presetKey: 'dests', widthVar: '--col-dest-width', minChars: 4 }],
+				presets: { dests: [{ main: '東京' }] },
+				rows: [{ destination: { main: '東京' } }],
+				ui
+			});
+			const width = parseInt(container.style['--col-dest-width'], 10);
+			instance.destroyBoard();
+			return width;
+		};
+		const base = make({ rows: 1 });
+		const doubled = make({ rows: 1, mainFontSize: '60px' });
+		assert.equal(base, Math.ceil(4 * 32 + 20));
+		assert.equal(doubled, Math.ceil(4 * 64 + 20));
+	});
+
 	it('throws early for invalid containers and configs', () => {
 		const container = new MockElement();
 		const validConfig = { columns: [{ key: 't', kind: 'time', sourceField: 't' }], ui: { rows: 2 } };
@@ -141,6 +160,7 @@ describe('mountBoard', () => {
 			columns: [{ key: 't', kind: 'time', sourceField: 't' }],
 			ui: {
 				rows: 2,
+				wordHeight: '72px',
 				fontFamily: 'serif',
 				borderRadius: '12px',
 				borderColor: '#333',
@@ -150,6 +170,7 @@ describe('mountBoard', () => {
 		};
 
 		const instance = mountBoard(container, config);
+		assert.equal(container.style['--word-height'], '72px');
 		assert.equal(container.style['--board-font-family'], 'serif');
 		assert.equal(container.style['--board-radius'], '12px');
 		assert.equal(container.style['--board-border-color'], '#333');
@@ -157,6 +178,7 @@ describe('mountBoard', () => {
 		assert.equal(container.style['--board-header-font-family'], 'sans-serif');
 
 		instance.destroyBoard();
+		assert.equal(container.style['--word-height'], undefined);
 		assert.equal(container.style['--board-font-family'], undefined);
 		assert.equal(container.style['--board-radius'], undefined);
 		assert.equal(container.style['--board-border-color'], undefined);

@@ -21,7 +21,11 @@ export function flapFallbackMs(animationMs) {
 	const ms = Number(animationMs) || DEFAULT_FLAP_ANIMATION_MS;
 	return Math.max(FLAP_ANIMATION_FALLBACK_MS, ms * 1.5);
 }
+// Pixel width per visual character at the default --local-font size
+// (30px, see style.css :root). flapemu.js scales this when a host
+// configures a different mainFontSize/charWidth via ui.
 export const LAYOUT_WIDTH_MULTIPLIER = 32;
+export const LAYOUT_BASE_FONT_PX = 30;
 export const LAYOUT_WIDTH_PADDING = 20;
 
 export const WORD_CAPACITY_CONFIG = {

@@ -61,6 +61,7 @@ export interface UiConfig {
   altFontSize?: string;
   charWidth?: string;
   charHeight?: string;
+  wordHeight?: string;
   showHeader?: boolean;
   blankColor?: string;
   blankTextColor?: string;

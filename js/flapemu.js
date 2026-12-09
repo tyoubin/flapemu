@@ -1,6 +1,6 @@
 import { selectDisplayRows, extractFieldWords } from './board-pipeline.js';
 import { sleep, calculateVisualLength } from './utils.js';
-import { DEFAULT_FLAP_ANIMATION_MS, LAYOUT_WIDTH_MULTIPLIER, LAYOUT_WIDTH_PADDING, flapFallbackMs, makeBlankData } from './config.js';
+import { DEFAULT_FLAP_ANIMATION_MS, LAYOUT_WIDTH_MULTIPLIER, LAYOUT_BASE_FONT_PX, LAYOUT_WIDTH_PADDING, flapFallbackMs, makeBlankData } from './config.js';
 import { RowGroup } from './RowGroup.js';
 import { normalizeBoardConfig, validateBoardConfig } from './data-normalize.js';
 
@@ -13,6 +13,7 @@ const CSS_CUSTOM_PROPERTIES = [
 	'--en-font',
 	'--char-width',
 	'--char-height',
+	'--word-height',
 	'--board-font-family',
 	'--board-radius',
 	'--board-border-color',
@@ -68,6 +69,13 @@ export function mountBoard(el, config) {
 	const windowOpts = resolveWindowOpts(ui);
 	const flapAnimationMs = Number(ui.flapAnimationMs) || DEFAULT_FLAP_ANIMATION_MS;
 	const fallbackMs = flapFallbackMs(flapAnimationMs);
+	const parsePx = (value) => {
+		const n = parseFloat(value);
+		return Number.isFinite(n) && n > 0 ? n : null;
+	};
+	const layoutMultiplier = parsePx(ui.mainFontSize)
+		? LAYOUT_WIDTH_MULTIPLIER * (parsePx(ui.mainFontSize) / LAYOUT_BASE_FONT_PX)
+		: (parsePx(ui.charWidth) ?? LAYOUT_WIDTH_MULTIPLIER);
 
 	// Clone layout fields so we never mutate the caller's column objects.
 	const visibleColumns = rawColumns
@@ -105,6 +113,9 @@ export function mountBoard(el, config) {
 	}
 	if (ui.charHeight) {
 		el.style.setProperty('--char-height', ui.charHeight);
+	}
+	if (ui.wordHeight) {
+		el.style.setProperty('--word-height', ui.wordHeight);
 	}
 	if (ui.fontFamily) {
 		el.style.setProperty('--board-font-family', ui.fontFamily);
@@ -159,7 +170,7 @@ export function mountBoard(el, config) {
 			});
 			const minChars = column.minChars || 4;
 			if (maxLen < minChars) maxLen = minChars;
-			const pixelWidth = Math.ceil((maxLen * LAYOUT_WIDTH_MULTIPLIER) + LAYOUT_WIDTH_PADDING);
+			const pixelWidth = Math.ceil((maxLen * layoutMultiplier) + LAYOUT_WIDTH_PADDING);
 			el.style.setProperty(column.widthVar, `${pixelWidth}px`);
 		});
 	}
