@@ -90,9 +90,10 @@ export class RowGroup {
 	}
 
 	updateChars(controller, txt) {
-		if (!controller || !txt) return;
-		txt.split('').forEach((char, i) => {
-			if (controller.units[i]) controller.units[i].setTarget(char);
+		if (!controller) return;
+		const value = txt || '';
+		controller.units.forEach((unit, i) => {
+			unit.setTarget(value[i] ?? ' ');
 		});
 	}
 

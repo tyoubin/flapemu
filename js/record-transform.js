@@ -22,7 +22,14 @@ export function getColumnTarget(column, record) {
 	}
 
 	if (column.kind === 'time') {
+		const separator = column.timeSeparator || ':';
 		let raw = (safeRecord[sourceField] || '').toString();
+		const match = raw.match(/^(\d{1,2}):(\d{2})$/);
+		if (match) {
+			raw = `${match[1].padStart(2, '0')}:${match[2]}`;
+		} else if (raw === '') {
+			return `  ${separator}  `;
+		}
 		if (column.timeSeparator) {
 			raw = raw.replace(':', column.timeSeparator);
 		}

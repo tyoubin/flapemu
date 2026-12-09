@@ -15,6 +15,12 @@ describe('getColumnTarget', () => {
 		assert.equal(getColumnTarget({ kind: 'time', sourceField: 'depart_time' }, { depart_time: '14:15' }), '14:15');
 	});
 
+	it('zero-pads single-digit hours and blanks missing times', () => {
+		assert.equal(getColumnTarget({ kind: 'time', sourceField: 'depart_time' }, { depart_time: '9:05' }), '09:05');
+		assert.equal(getColumnTarget({ kind: 'time', sourceField: 'depart_time', timeSeparator: '.' }, {}), '  .  ');
+		assert.equal(getColumnTarget({ kind: 'time', sourceField: 'depart_time' }, {}), '  :  ');
+	});
+
 	it('returns word field values and handles missing values', () => {
 		const val = { main: '東京', alt: 'TOKYO' };
 		assert.equal(getColumnTarget({ kind: 'word', sourceField: 'dest' }, { dest: val }), val);
